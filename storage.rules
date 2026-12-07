@@ -1,0 +1,42 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // Private Customer KYC (ID/Passport & Live Selfie)
+    match /kyc/customers/{uid}/{allPaths=**} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == uid
+        && request.resource.size < 10 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    // Private Vendor KYC (Business Registration / ID)
+    match /kyc/vendors/{uid}/{allPaths=**} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == uid
+        && request.resource.size < 10 * 1024 * 1024;
+    }
+
+    // Private BML / MIB Transfer Slips
+    match /slips/{bookingId}/{allPaths=**} {
+      allow read: if isSignedIn(); // Tighten with booking participant check via signed URLs or Cloud Function
+      allow write: if isSignedIn()
+        && request.resource.size < 10 * 1024 * 1024;
+    }
+
+    // Public Listing Media (Up to 10 photos, 360 Eye-View, Bike Tour Videos)
+    match /listings/{vendorUid}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isSignedIn() && (request.auth.uid == vendorUid || isAdmin())
+        && request.resource.size < 50 * 1024 * 1024;
+    }
+  }
+}
