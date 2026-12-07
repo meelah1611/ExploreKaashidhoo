@@ -493,6 +493,8 @@
     }
 
     let tempVenDocUrl = "";
+    function syncVendorBk(b) { if (fbDb && b) { fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {}); fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {}); } }
+    function delVendorBk(id) { if (fbDb) { fbDb.collection("bookings").doc(id).delete().catch(() => {}); fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {}); } }
     function showToast(msg) {
       const box = document.getElementById("toastBox");
       document.getElementById("toastMsg").textContent = msg;
@@ -940,22 +942,25 @@
       renderVendorListings();
       renderVendorBookings();
       if (fbDb) {
-        fbDb.collection("listings").onSnapshot(snap => {
-          if (!snap.empty) {
-            const rem = [];
-            snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
-            vendorListings = rem;
-            renderVendorListings();
-          }
-        }, () => {});
-        fbDb.collection("bookings").onSnapshot(snap => {
-          if (!snap.empty) {
-            const rem = [];
-            snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
-            vendorBookings = rem.map(b => ({ ...b, service: b.title || b.service, customer: b.customer || "Customer" }));
-            renderVendorBookings();
-          }
-        }, () => {});
+        fbDb.collection("_meta").doc("seeded").get().then(metaDoc => {
+          const isSeeded = metaDoc.exists;
+          fbDb.collection("listings").onSnapshot(snap => {
+            if (!snap.empty || isSeeded) {
+              const rem = [];
+              snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
+              vendorListings = rem;
+              renderVendorListings();
+            }
+          }, () => {});
+          fbDb.collection("bookings").onSnapshot(snap => {
+            if (!snap.empty || isSeeded) {
+              const rem = [];
+              snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
+              vendorBookings = rem.map(b => ({ ...b, service: b.title || b.service, customer: b.customer || "Customer" }));
+              renderVendorBookings();
+            }
+          }, () => {});
+        }).catch(() => {});
       }
       if (window.lucide) lucide.createIcons();
 
@@ -1347,6 +1352,7 @@
             b.extension.status = "Approved";
             b.qty += b.extension.extraQty;
             b.amountMvr = (b.amountMvr || 0) + b.extension.extraCostMvr;
+            syncVendorBk(b);
             b.messages.push({ from: "vendor", text: `Extension approved! +${b.extension.extraQty} extra ${b.category === "Guesthouses" ? "night(s)" : "day(s)"} added.` });
             renderVendorBookings();
             showToast("Extension approved for " + b.id);
@@ -1359,6 +1365,7 @@
           if (b && b.extension) {
             b.extension.status = "Declined";
             b.messages.push({ from: "vendor", text: "Sorry, those extra dates are already booked." });
+            syncVendorBk(b);
             renderVendorBookings();
             showToast("Extension declined.");
           }
@@ -1366,6 +1373,7 @@
         }
         const relBtn = e.target.closest(".release-slot-btn");
         if (relBtn) {
+          delVendorBk(relBtn.dataset.releaseId);
           vendorBookings = vendorBookings.filter(x => x.id !== relBtn.dataset.releaseId);
           renderVendorBookings();
           showToast("Booking cancelled and slot released.");
@@ -1381,11 +1389,13 @@
           if (b) {
             b.status = "Chat Open";
             b.messages.push({ from: "vendor", text: "Booking approved! Live chat is now open." });
+            syncVendorBk(b);
             renderVendorBookings();
           }
         }
         const decBtn = e.target.closest(".decline-bk-btn");
         if (decBtn) {
+          delVendorBk(decBtn.dataset.declineId);
           vendorBookings = vendorBookings.filter(x => x.id !== decBtn.dataset.declineId);
           renderVendorBookings();
           showToast("Booking request declined.");
@@ -1395,6 +1405,7 @@
           const b = vendorBookings.find(x => x.id === bankBtn.dataset.sendBank);
           if (b) {
             b.messages.push({ from: "vendor", text: "Please transfer to " + vendorAccount.bank + " and upload your slip." });
+            syncVendorBk(b);
             renderVendorBookings();
           }
         }
@@ -1403,6 +1414,7 @@
           const b = vendorBookings.find(x => x.id === payBtn.dataset.confirmPay);
           if (b) {
             b.messages.push({ from: "vendor", text: "Payment confirmed! Ready for Stage 2 digital signature." });
+            syncVendorBk(b);
             renderVendorBookings();
             showToast("Payment confirmed for " + b.id);
           }
@@ -1414,6 +1426,7 @@
           const b = vendorBookings.find(x => x.id === id);
           if (b && inp && inp.value.trim()) {
             b.messages.push({ from: "vendor", text: inp.value.trim() });
+            syncVendorBk(b);
             renderVendorBookings();
           }
         }
@@ -1423,6 +1436,7 @@
           if (b) {
             b.vendorSigned = true;
             b.status = "Stage 2 Confirmed";
+            syncVendorBk(b);
             renderVendorBookings();
             showToast("Stage 2 Vendor Signature confirmed for " + b.id + "!");
           }

@@ -1634,18 +1634,21 @@
           }, () => {});
         }
 
-        fbDb.collection("bookings").onSnapshot(snap => {
-          if (!snap.empty) {
-            const remoteBk = [];
-            snap.forEach(doc => remoteBk.push({ id: doc.id, ...doc.data() }));
-            bookings = remoteBk;
-            saveState();
-            updateAuthUI();
-            if (!document.getElementById("myBookingsModal").classList.contains("hidden")) {
-              renderMyBookings();
+        fbDb.collection("_meta").doc("seeded").get().then(metaDoc => {
+          const isSeeded = metaDoc.exists;
+          fbDb.collection("bookings").onSnapshot(snap => {
+            if (!snap.empty || isSeeded) {
+              const remoteBk = [];
+              snap.forEach(doc => remoteBk.push({ id: doc.id, ...doc.data() }));
+              bookings = remoteBk;
+              saveState();
+              updateAuthUI();
+              if (!document.getElementById("myBookingsModal").classList.contains("hidden")) {
+                renderMyBookings();
+              }
             }
-          }
-        }, err => console.warn("Firestore bookings listener:", err));
+          }, err => console.warn("Firestore bookings listener:", err));
+        }).catch(() => {});
       }
       if (window.lucide) lucide.createIcons();
 
@@ -2004,6 +2007,7 @@
         const extraCostMvr = extraQty * (b.unitPriceMvr || 500);
         const pay = document.getElementById("extPayMethod").value;
         b.extension = { extraQty, extraCostMvr, payMethod: pay, status: "Pending Vendor" };
+        if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
         b.messages.push({ from: "customer", text: `Requested a booking extension: +${extraQty} ${b.category === "Guesthouses" ? "night(s)" : "day(s)"} (${formatPrice(extraCostMvr)} via ${pay}).` });
         saveState();
         document.getElementById("extendModal").classList.add("hidden");
@@ -2059,6 +2063,7 @@
         }
         const cancelBtn = e.target.closest(".cancel-bk-btn");
         if (cancelBtn) {
+          if (fbDb) { fbDb.collection("bookings").doc(cancelBtn.dataset.cancelBk).delete().catch(() => {}); fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {}); }
           bookings = bookings.filter(x => x.id !== cancelBtn.dataset.cancelBk);
           saveState();
           updateAuthUI();
@@ -2083,6 +2088,7 @@
           const b = bookings.find(x => x.id === id);
           if (b && input && input.value.trim()) {
             b.messages.push({ from: "customer", text: input.value.trim() });
+            if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
             saveState();
             renderMyBookings();
           }
@@ -2093,6 +2099,7 @@
           if (b) {
             b.signed = true;
             b.status = "Stage 2 Confirmed";
+            if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
             saveState();
             renderMyBookings();
             showToast("Stage 2 Digital Signature confirmed for " + b.id + "!");
@@ -2107,6 +2114,7 @@
           if (b) {
             b.slipName = slipInput.files[0].name;
             b.status = "Slip Uploaded";
+            if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
             saveState();
             renderMyBookings();
             showToast("Transfer slip attached for " + b.id + ".");

@@ -649,6 +649,15 @@
               renderCustomers();
             }
           }, () => {});
+          fbDb.collection("bookings").onSnapshot(snap => {
+            if (!snap.empty || isSeeded) {
+              const rem = [];
+              snap.forEach(d => rem.push({ id: d.id, vendor: d.data().vendor || "Vendor", service: d.data().title || d.data().service || "Service", customer: d.data().customer || "Customer", amountMvr: d.data().unitPriceMvr ? (d.data().unitPriceMvr * (d.data().qty || 1)) : (d.data().amountMvr || 0), ...d.data() }));
+              platformBookings = rem;
+              renderAdminBookings();
+              updateKPIs();
+            }
+          }, () => {});
         }).catch(() => {});
       }
       renderCommissionLedger();
