@@ -622,31 +622,34 @@
       });
 
       if (fbDb) {
-        fbDb.collection("listings").onSnapshot(snap => {
-          if (!snap.empty) {
-            const rem = [];
-            snap.forEach(d => rem.push({ id: d.id, vendorName: d.data().vendor || d.data().vendorName || "Vendor", ...d.data() }));
-            adminListings = rem;
-            renderAdminListings();
-          }
-        }, () => {});
-        fbDb.collection("vendors").onSnapshot(snap => {
-          if (!snap.empty) {
-            const rem = [];
-            snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
-            vendors = rem;
-            renderVendors();
-            renderCommissionLedger();
-          }
-        }, () => {});
-        fbDb.collection("users").onSnapshot(snap => {
-          if (!snap.empty) {
-            const rem = [];
-            snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
-            customers = rem;
-            renderCustomers();
-          }
-        }, () => {});
+        fbDb.collection("_meta").doc("seeded").get().then(metaDoc => {
+          const isSeeded = metaDoc.exists;
+          fbDb.collection("listings").onSnapshot(snap => {
+            if (!snap.empty || isSeeded) {
+              const rem = [];
+              snap.forEach(d => rem.push({ id: d.id, vendorName: d.data().vendor || d.data().vendorName || "Vendor", ...d.data() }));
+              adminListings = rem;
+              renderAdminListings();
+            }
+          }, () => {});
+          fbDb.collection("vendors").onSnapshot(snap => {
+            if (!snap.empty || isSeeded) {
+              const rem = [];
+              snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
+              vendors = rem;
+              renderVendors();
+              renderCommissionLedger();
+            }
+          }, () => {});
+          fbDb.collection("users").onSnapshot(snap => {
+            if (!snap.empty || isSeeded) {
+              const rem = [];
+              snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
+              customers = rem;
+              renderCustomers();
+            }
+          }, () => {});
+        }).catch(() => {});
       }
       renderCommissionLedger();
       const venSel = document.getElementById("adminReportVendor");
@@ -777,6 +780,7 @@
             if (fbDb) {
               fbDb.collection("vendors").doc(v.id).delete().catch(() => {});
               toDel.forEach(l => fbDb.collection("listings").doc(l.id).delete().catch(() => {}));
+              fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {});
             }
             renderVendors();
             renderAdminListings();
