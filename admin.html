@@ -214,6 +214,47 @@
     </div>
   </div>
 
+  <!-- KYC Document & Selfie Viewer Modal -->
+  <div id="kycViewerModal" class="fixed inset-0 z-[115] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-xl overflow-hidden shadow-2xl border border-slate-200">
+      <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+        <div id="kvTitle" class="font-bold text-sm">KYC Document</div>
+        <button id="closeKvBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-4 bg-slate-100 flex items-center justify-center">
+        <img id="kvImg" src="" alt="KYC Preview" class="max-h-[70vh] w-auto rounded-xl object-contain shadow" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject KYC With Reason Modal -->
+  <div id="rejectReasonModal" class="fixed inset-0 z-[115] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="rrTitle" class="text-base font-extrabold text-slate-900">Reject KYC &amp; Notify User</h3>
+        <button id="rrCloseBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-1.5" id="rrQuickChips">
+        <button type="button" class="rr-chip px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Blurry ID/Passport photo</button>
+        <button type="button" class="rr-chip px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Selfie unclear / doesn't match ID</button>
+        <button type="button" class="rr-chip px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">Expired ID document</button>
+        <button type="button" class="rr-chip px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 text-[11px] font-semibold text-slate-700">360° Eye-View photo missing/unclear</button>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1">What went wrong &amp; what needs to be corrected:</label>
+        <textarea id="rrInput" rows="3" placeholder="Explain clearly what the user should re-upload..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"></textarea>
+      </div>
+      <div class="flex gap-2">
+        <button id="rrCancelBtn" type="button" class="hud-btn flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+        <button id="rrSubmitBtn" type="button" class="hud-btn flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Send Rejection Notice</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Confirm Removal Modal -->
   <div id="confirmRemoveModal" class="fixed inset-0 z-[110] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 p-5 space-y-4">
@@ -375,9 +416,16 @@
             </div>
             <div class="grid grid-cols-3 gap-2 text-[11px] bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
               <div><span class="text-slate-400 block">SMS OTP</span><strong class="text-emerald-700">${c.otpVerified ? "✓ Verified" : "Pending"}</strong></div>
-              <div><span class="text-slate-400 block">ID / Passport</span><strong class="text-slate-800 truncate block">${escapeHtml(c.idDoc)}</strong></div>
-              <div><span class="text-slate-400 block">Live Selfie</span><strong class="text-emerald-700">${c.selfieOk ? "✓ Captured" : "Missing"}</strong></div>
+              <div>
+                <span class="text-slate-400 block mb-1">ID / Passport</span>
+                ${c.idImageDataUrl ? `<img src="${c.idImageDataUrl}" data-kv-title="${escapeHtml(c.name)} — ID/Passport" class="kv-thumb cursor-zoom-in w-full h-14 object-cover rounded-lg border border-slate-300" alt="ID" />` : `<strong class="text-slate-800 truncate block">${escapeHtml(c.idDoc || "Uploaded")}</strong>`}
+              </div>
+              <div>
+                <span class="text-slate-400 block mb-1">Live Selfie</span>
+                ${c.selfieDataUrl ? `<img src="${c.selfieDataUrl}" data-kv-title="${escapeHtml(c.name)} — Live Selfie" class="kv-thumb cursor-zoom-in w-full h-14 object-cover rounded-lg border border-slate-300" alt="Selfie" />` : `<strong class="text-emerald-700">${c.selfieOk ? "✓ Captured" : "Missing"}</strong>`}
+              </div>
             </div>
+            ${c.status === "rejected" && c.rejectionReason ? `<div class="text-[11px] bg-rose-50 border border-rose-200 text-rose-800 rounded-lg px-2.5 py-1.5"><strong>Reason:</strong> ${escapeHtml(c.rejectionReason)}</div>` : ""}
             <div class="flex gap-2">
               <button type="button" data-cust-approve="${c.id}" class="cust-app-btn hud-btn flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Approve KYC</button>
               <button type="button" data-cust-reject="${c.id}" class="cust-rej-btn hud-btn px-4 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 text-xs font-bold">Reject</button>
@@ -401,9 +449,10 @@
               </div>
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${pill}">${v.status}</span>
             </div>
-            <div class="text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-1">
+            <div class="text-xs bg-slate-50 p-3 rounded-xl border border-slate-200/70 space-y-1.5">
               <div><span class="text-slate-500">Bank:</span> <strong>${escapeHtml(v.bank)}</strong></div>
               <div><span class="text-slate-500">Kaashidhoo Pin:</span> <strong>${escapeHtml(v.coords)}</strong></div>
+              ${v.docImageDataUrl ? `<div class="pt-1"><span class="text-slate-500 block mb-1">Business Reg / ID:</span><img src="${v.docImageDataUrl}" data-kv-title="${escapeHtml(v.bizName)} — Business Doc" class="kv-thumb cursor-zoom-in h-16 w-28 object-cover rounded-lg border border-slate-300" alt="Vendor Doc" /></div>` : ""}
             </div>
             <div class="flex flex-wrap gap-2">
               <button type="button" data-inspect-360="${v.id}" class="inspect-360-btn hud-btn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Inspect 360° Eye-View</button>
@@ -423,16 +472,29 @@
         grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">No active listings.</div>`;
         return;
       }
-      grid.innerHTML = adminListings.map(l => `
-        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-3 shadow-sm">
-          <div class="min-w-0">
-            <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">${escapeHtml(l.category)}</span>
-            <div class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(l.title)}</div>
-            <div class="text-xs text-slate-500">${escapeHtml(l.vendorName)} • ${l.priceMvr.toLocaleString()} MVR</div>
+      grid.innerHTML = adminListings.map(l => {
+        const st = l.listingStatus || "approved";
+        const stBadge = st === "rejected" ? "bg-rose-100 text-rose-800" : st === "pending" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
+        return `
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 space-y-2.5 shadow-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">${escapeHtml(l.category)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${stBadge}">${st}</span>
+              </div>
+              <div class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(l.title)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(l.vendorName)} • ${(l.priceMvr || 0).toLocaleString()} MVR</div>
+            </div>
           </div>
-          <button type="button" data-rem-listing="${l.id}" class="rem-listing-btn hud-btn px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold shrink-0">Remove</button>
-        </div>
-      `).join("");
+          ${st === "rejected" && l.rejectionReason ? `<div class="text-[11px] bg-rose-50 border border-rose-200 text-rose-800 rounded-lg px-2.5 py-1"><strong>Reason:</strong> ${escapeHtml(l.rejectionReason)}</div>` : ""}
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-app-listing="${l.id}" class="app-listing-btn hud-btn px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Approve</button>
+            <button type="button" data-rej-listing="${l.id}" class="rej-listing-btn hud-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700 text-xs font-bold">Reject</button>
+            <button type="button" data-rem-listing="${l.id}" class="rem-listing-btn hud-btn px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold">Remove</button>
+          </div>
+        </div>`;
+      }).join("");
     }
 
     function renderAdminBookings() {
@@ -680,7 +742,13 @@
         const rej = e.target.closest(".cust-rej-btn");
         if (rej) {
           const c = customers.find(x => x.id === rej.dataset.custReject);
-          if (c) { c.status = "rejected"; if (fbDb) { fbDb.collection("users").doc(c.id).set({ status: "rejected", verificationStatus: "rejected" }, { merge: true }).catch(() => {}); } renderCustomers(); showToast(c.name + " rejected."); }
+          if (c) openRejectModal("Reject Customer: " + c.name, reason => {
+            c.status = "rejected";
+            c.rejectionReason = reason;
+            if (fbDb) { fbDb.collection("users").doc(c.id).set({ status: "rejected", verificationStatus: "rejected", rejectionReason: reason }, { merge: true }).catch(() => {}); }
+            renderCustomers();
+            showToast(c.name + " rejected with feedback.");
+          });
         }
       });
 
@@ -716,7 +784,13 @@
         const rej = e.target.closest(".ven-rej-btn");
         if (rej) {
           const v = vendors.find(x => x.id === rej.dataset.venReject);
-          if (v) { v.status = "rejected"; if (fbDb) { fbDb.collection("vendors").doc(v.id).set({ status: "rejected", verificationStatus: "rejected" }, { merge: true }).catch(() => {}); } renderVendors(); showToast(v.bizName + " rejected."); }
+          if (v) openRejectModal("Reject Vendor: " + v.bizName, reason => {
+            v.status = "rejected";
+            v.rejectionReason = reason;
+            if (fbDb) { fbDb.collection("vendors").doc(v.id).set({ status: "rejected", verificationStatus: "rejected", rejectionReason: reason }, { merge: true }).catch(() => {}); }
+            renderVendors();
+            showToast(v.bizName + " rejected with feedback.");
+          });
         }
       });
 
@@ -737,6 +811,30 @@
         document.getElementById("confirmRemoveModal").classList.add("hidden");
       });
       document.getElementById("adminListingsGrid").addEventListener("click", e => {
+        const appBtn = e.target.closest(".app-listing-btn");
+        if (appBtn) {
+          const l = adminListings.find(x => x.id === appBtn.dataset.appListing);
+          if (l) {
+            l.listingStatus = "approved";
+            l.rejectionReason = "";
+            if (fbDb) fbDb.collection("listings").doc(l.id).set({ listingStatus: "approved", rejectionReason: "" }, { merge: true }).catch(() => {});
+            renderAdminListings();
+            showToast(`Listing "${l.title}" approved & live!`);
+          }
+          return;
+        }
+        const rejBtn = e.target.closest(".rej-listing-btn");
+        if (rejBtn) {
+          const l = adminListings.find(x => x.id === rejBtn.dataset.rejListing);
+          if (l) openRejectModal("Reject Listing: " + l.title, reason => {
+            l.listingStatus = "rejected";
+            l.rejectionReason = reason;
+            if (fbDb) fbDb.collection("listings").doc(l.id).set({ listingStatus: "rejected", rejectionReason: reason }, { merge: true }).catch(() => {});
+            renderAdminListings();
+            showToast(`Listing "${l.title}" rejected with feedback.`);
+          });
+          return;
+        }
         const btn = e.target.closest(".rem-listing-btn");
         if (!btn) return;
         const l = adminListings.find(x => x.id === btn.dataset.remListing);
@@ -749,6 +847,37 @@
           renderAdminListings();
           showToast(`Listing "${l.title}" removed.`);
         });
+      });
+
+      document.addEventListener("click", e => {
+        const thumb = e.target.closest(".kv-thumb");
+        if (!thumb) return;
+        document.getElementById("kvTitle").textContent = thumb.dataset.kvTitle || "KYC Document";
+        document.getElementById("kvImg").src = thumb.src;
+        document.getElementById("kycViewerModal").classList.remove("hidden");
+      });
+      document.getElementById("closeKvBtn").addEventListener("click", () => document.getElementById("kycViewerModal").classList.add("hidden"));
+
+      let pendingRejectCb = null;
+      function openRejectModal(title, onSubmit) {
+        document.getElementById("rrTitle").textContent = title;
+        document.getElementById("rrInput").value = "";
+        pendingRejectCb = onSubmit;
+        document.getElementById("rejectReasonModal").classList.remove("hidden");
+      }
+      document.getElementById("rrQuickChips").addEventListener("click", e => {
+        const chip = e.target.closest(".rr-chip");
+        if (!chip) return;
+        const inp = document.getElementById("rrInput");
+        inp.value = inp.value ? (inp.value + "; " + chip.textContent) : chip.textContent;
+      });
+      document.getElementById("rrCloseBtn").addEventListener("click", () => document.getElementById("rejectReasonModal").classList.add("hidden"));
+      document.getElementById("rrCancelBtn").addEventListener("click", () => document.getElementById("rejectReasonModal").classList.add("hidden"));
+      document.getElementById("rrSubmitBtn").addEventListener("click", () => {
+        const reason = document.getElementById("rrInput").value.trim() || "Please re-upload a clearer ID and live selfie.";
+        if (pendingRejectCb) pendingRejectCb(reason);
+        pendingRejectCb = null;
+        document.getElementById("rejectReasonModal").classList.add("hidden");
       });
 
       document.getElementById("closeAdminPanoBtn").addEventListener("click", () => {

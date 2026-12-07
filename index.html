@@ -349,6 +349,11 @@
 
       <!-- Logged-in Account View -->
       <div id="accountView" class="hidden space-y-4">
+        <div id="accRejectAlert" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 space-y-2">
+          <div class="text-xs font-extrabold text-rose-700">KYC Rejected — Action Needed</div>
+          <div id="accRejectMsg" class="text-xs leading-relaxed"></div>
+          <button id="resubmitKycBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Fix &amp; Resubmit KYC</button>
+        </div>
         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-semibold text-slate-500">Customer</span>
@@ -628,6 +633,7 @@
     let generatedOtp = null;
     let otpVerified = false;
     let idUploaded = false;
+    let idImageDataUrl = "";
     let selfieDataUrl = null;
     let mediaStream = null;
     let selectedListingId = null;
@@ -637,7 +643,7 @@
       signedIn: false,
       name: "",
       phone: "",
-      verificationStatus: "unregistered" // unregistered | pending | verified
+      verificationStatus: "unregistered", rejectionReason: "" // unregistered | pending | verified | rejected
     };
 
     let selectedSeat = null;
@@ -790,6 +796,27 @@
         .replace(/'/g, "&#39;");
     }
 
+    function compressImageToDataUrl(file, maxW = 480, quality = 0.6) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve("");
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
     function showToast(msg) {
       const box = document.getElementById("toastBox");
       document.getElementById("toastMsg").textContent = msg;
@@ -818,10 +845,16 @@
         sub.textContent = "Complete customer KYC (SMS OTP, ID/Passport & Live Selfie) to unlock booking requests.";
         btn.textContent = "Verify Account";
         iconWrap.className = "w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0";
+      } else if (userAccount.verificationStatus === "rejected") {
+        navLabel.textContent = userAccount.name.split(" ")[0] + " (Action Needed)";
+        title.textContent = "Registration Rejected — Please Correct";
+        sub.textContent = userAccount.rejectionReason || "Please re-upload a clearer ID/Passport and live selfie.";
+        btn.textContent = "Fix & Resubmit";
+        iconWrap.className = "w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0";
       } else if (userAccount.verificationStatus === "pending") {
         navLabel.textContent = userAccount.name.split(" ")[0] + " (Pending)";
         title.textContent = "Pending Admin Verification";
-        sub.textContent = "Your ID, selfie & SMS OTP are submitted. Use Simulate Admin Verification to test booking.";
+        sub.textContent = "Your ID, selfie & SMS OTP are submitted. Waiting for Admin approval.";
         btn.textContent = "Open Account";
         iconWrap.className = "w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0";
       } else {
@@ -844,6 +877,7 @@
     function renderListings() {
       const grid = document.getElementById("listingsGrid");
       const filtered = LISTINGS.filter(item => {
+        if (item.listingStatus === "pending" || item.listingStatus === "rejected") return false;
         const matchCat = activeCategory === "All" || (activeCategory === "Saved" ? favorites.includes(item.id) : item.category === activeCategory);
         const q = searchQuery.trim().toLowerCase();
         const matchQ = !q || item.title.toLowerCase().includes(q) || item.location.toLowerCase().includes(q) || item.vendor.toLowerCase().includes(q);
@@ -1051,7 +1085,7 @@
       mapMarkers.forEach(m => mapInstance.removeLayer(m));
       mapMarkers = [];
 
-      LISTINGS.forEach(item => {
+      LISTINGS.filter(item => item.listingStatus !== "pending" && item.listingStatus !== "rejected").forEach(item => {
         const catClass = "pin-" + item.category.toLowerCase();
         const marker = L.marker(item.coords, {
           icon: L.divIcon({
@@ -1184,10 +1218,18 @@
         document.getElementById("accName").textContent = userAccount.name;
         document.getElementById("accPhone").textContent = userAccount.phone;
         const pill = document.getElementById("accStatusPill");
+        const rejAlert = document.getElementById("accRejectAlert");
         if (userAccount.verificationStatus === "verified") {
           pill.textContent = "Verified";
           pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700";
           document.getElementById("simulateVerifyBtn").classList.add("hidden");
+          rejAlert.classList.add("hidden");
+        } else if (userAccount.verificationStatus === "rejected") {
+          pill.textContent = "Rejected — Needs Fix";
+          pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700";
+          document.getElementById("simulateVerifyBtn").classList.add("hidden");
+          document.getElementById("accRejectMsg").textContent = userAccount.rejectionReason || "Please re-upload a clearer ID and selfie.";
+          rejAlert.classList.remove("hidden");
         } else {
           pill.textContent = "Pending Admin Approval";
           pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700";
@@ -1580,11 +1622,13 @@
             if (doc.exists) {
               const d = doc.data();
               const newStatus = d.verificationStatus || d.status || "pending";
-              if (newStatus !== userAccount.verificationStatus) {
+              if (newStatus !== userAccount.verificationStatus || (d.rejectionReason || "") !== (userAccount.rejectionReason || "")) {
                 userAccount.verificationStatus = newStatus;
+                userAccount.rejectionReason = d.rejectionReason || "";
                 saveState();
                 updateAuthUI();
                 if (newStatus === "verified") showToast("Your account was verified by Admin! Booking is unlocked.");
+                if (newStatus === "rejected") showToast("KYC rejected: " + (d.rejectionReason || "Check your account for details."));
               }
             }
           }, () => {});
@@ -1827,8 +1871,10 @@
         }
       });
 
-      document.getElementById("regIdUpload").addEventListener("change", e => {
-        idUploaded = !!(e.target.files && e.target.files[0]);
+      document.getElementById("regIdUpload").addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0];
+        idUploaded = !!f;
+        if (f) idImageDataUrl = await compressImageToDataUrl(f, 520, 0.6);
       });
 
       document.getElementById("startCamBtn").addEventListener("click", async () => {
@@ -1858,10 +1904,10 @@
         document.getElementById("captureSelfieBtn").classList.add("hidden");
       });
 
-      document.getElementById("fallbackSelfieInput").addEventListener("change", e => {
+      document.getElementById("fallbackSelfieInput").addEventListener("change", async e => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
-        selfieDataUrl = URL.createObjectURL(file);
+        selfieDataUrl = await compressImageToDataUrl(file, 420, 0.6) || URL.createObjectURL(file);
         const prev = document.getElementById("selfiePreview");
         prev.src = selfieDataUrl;
         prev.classList.remove("hidden");
@@ -1874,9 +1920,9 @@
           showToast("Please complete name, SMS OTP, ID upload, and selfie.");
           return;
         }
-        userAccount = { signedIn: true, name, phone, verificationStatus: "pending" };
+        userAccount = { signedIn: true, name, phone, verificationStatus: "pending", rejectionReason: "" };
         saveState();
-        if (fbDb) { fbDb.collection("users").doc(phone.replace(/[^0-9+]/g, "")).set({ name, phone, otpVerified: true, idDoc: "Uploaded_ID.jpg", selfieOk: true, status: "pending", verificationStatus: "pending", createdAt: Date.now() }).catch(() => {}); }
+        if (fbDb) { fbDb.collection("users").doc(phone.replace(/[^0-9+]/g, "")).set({ name, phone, otpVerified: true, idDoc: "Uploaded_ID.jpg", idImageDataUrl: idImageDataUrl, selfieDataUrl: selfieDataUrl, selfieOk: true, status: "pending", verificationStatus: "pending", rejectionReason: "", createdAt: Date.now() }).catch(() => {}); }
         updateAuthUI();
         openAuthModal();
         if (fbDb) {
@@ -1885,11 +1931,13 @@
             if (doc.exists) {
               const d = doc.data();
               const newStatus = d.verificationStatus || d.status || "pending";
-              if (newStatus !== userAccount.verificationStatus) {
+              if (newStatus !== userAccount.verificationStatus || (d.rejectionReason || "") !== (userAccount.rejectionReason || "")) {
                 userAccount.verificationStatus = newStatus;
+                userAccount.rejectionReason = d.rejectionReason || "";
                 saveState();
                 updateAuthUI();
                 if (newStatus === "verified") showToast("Your account was verified by Admin! Booking is unlocked.");
+                if (newStatus === "rejected") showToast("KYC rejected: " + (d.rejectionReason || "Check your account for details."));
               }
             }
           }, () => {});
@@ -1903,6 +1951,14 @@
         updateAuthUI();
         openAuthModal();
         showToast("Customer account verified! Booking is now unlocked.");
+      });
+
+      document.getElementById("resubmitKycBtn").addEventListener("click", () => {
+        document.getElementById("regName").value = userAccount.name || "";
+        document.getElementById("regPhone").value = userAccount.phone || "+960 ";
+        document.getElementById("accountView").classList.add("hidden");
+        document.getElementById("authModeTabs").classList.remove("hidden");
+        switchAuthTab("register");
       });
 
       document.getElementById("signOutBtn").addEventListener("click", () => {

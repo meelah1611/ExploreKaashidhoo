@@ -471,6 +471,28 @@
         .replace(/'/g, "&#39;");
     }
 
+    function compressImageToDataUrl(file, maxW = 480, quality = 0.6) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            const scale = img.width > maxW ? (maxW / img.width) : 1;
+            const c = document.createElement("canvas");
+            c.width = Math.round(img.width * scale);
+            c.height = Math.round(img.height * scale);
+            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+            resolve(c.toDataURL("image/jpeg", quality));
+          };
+          img.onerror = () => resolve("");
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      });
+    }
+
+    let tempVenDocUrl = "";
     function showToast(msg) {
       const box = document.getElementById("toastBox");
       document.getElementById("toastMsg").textContent = msg;
@@ -727,10 +749,14 @@
         <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex gap-3 p-3.5 shadow-sm">
           <img src="${l.img}" alt="${escapeHtml(l.title)}" class="w-24 h-24 rounded-xl object-cover shrink-0 bg-slate-100" />
           <div class="flex-1 min-w-0">
-            <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">${l.category}</span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">${l.category}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.listingStatus === "rejected" ? "bg-rose-100 text-rose-700" : l.listingStatus === "pending" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700"}">${l.listingStatus === "rejected" ? "Rejected" : l.listingStatus === "pending" ? "Pending Admin Approval" : "Live"}</span>
+            </div>
             <h4 class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(l.title)}</h4>
             <div class="text-xs text-slate-500">${escapeHtml(l.location)} • ${l.priceMvr.toLocaleString()} MVR</div>
             <div class="text-[11px] font-semibold text-slate-700 mt-1.5">${escapeHtml(l.summary)}</div>
+            ${l.listingStatus === "rejected" && l.rejectionReason ? `<div class="mt-1 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1"><strong>Admin Note:</strong> ${escapeHtml(l.rejectionReason)}</div>` : ""}
             <div class="flex items-center justify-between gap-2 mt-2">
               <span class="text-[10px] text-emerald-700 font-bold">✓ 360° Eye-View</span>
               <div class="flex gap-1.5">
@@ -1070,6 +1096,7 @@
         showToast("360° Eye-View updated!");
       });
 
+      document.getElementById("venDocUpload").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; if (f && f.type.startsWith("image/")) tempVenDocUrl = await compressImageToDataUrl(f, 520, 0.6); });
       document.getElementById("saveVendorKycBtn").addEventListener("click", () => {
         vendorAccount.bizName = document.getElementById("venBizName").value.trim() || vendorAccount.bizName;
         vendorAccount.owner = document.getElementById("venOwnerName").value.trim() || vendorAccount.owner;
@@ -1083,6 +1110,7 @@
             bank: vendorAccount.bank,
             coords: vendorAccount.coords.join(", "),
             pano: SAMPLE_IMGS.pano,
+            docImageDataUrl: tempVenDocUrl,
             status: "pending",
             verificationStatus: "pending",
             promoPhase: "free_launch",
@@ -1157,7 +1185,9 @@
           pickupLocation: "Central Village Road",
           deliveryNote: "Free Island Delivery Available",
           services: ["Snorkel Gear", "Guide"],
-          bio: summary
+          bio: summary,
+          listingStatus: "pending",
+          rejectionReason: ""
         };
         vendorListings.unshift(newListingObj);
         if (fbDb) {
@@ -1165,7 +1195,7 @@
           fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {});
         }
         renderVendorListings();
-        showToast("Published '" + title + "' with 360° Eye-View!");
+        showToast("Submitted '" + title + "' for Admin approval!");
       });
 
             let activeReportListing = null;
