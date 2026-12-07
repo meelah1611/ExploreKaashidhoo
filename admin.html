@@ -126,6 +126,13 @@
         <p class="text-xs text-slate-500">Registration is free. Verify business documents, Kaashidhoo pin, and 360° Eye-View before listings go live.</p>
       </div>
       <div id="vendorKycList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <div class="pt-4 border-t border-slate-200 space-y-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Published Vendor Listings</h3>
+          <p class="text-xs text-slate-500">Admin can remove individual listings or remove a vendor above (which removes all their listings).</p>
+        </div>
+        <div id="adminListingsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
     </section>
 
     <!-- TAB 3: LIVE BOOKINGS, CHATS & SLIPS -->
@@ -203,6 +210,21 @@
     </div>
   </div>
 
+  <!-- Confirm Removal Modal -->
+  <div id="confirmRemoveModal" class="fixed inset-0 z-[110] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-sm shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center gap-2.5 text-rose-600">
+        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        <h3 id="crTitle" class="text-base font-extrabold text-slate-900">Confirm Removal</h3>
+      </div>
+      <p id="crMsg" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button id="crCancelBtn" type="button" class="hud-btn flex-1 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+        <button id="crConfirmBtn" type="button" class="hud-btn flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Yes, Remove</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const FIREBASE_CONFIG = {
       apiKey: "PREVIEW_MODE",
@@ -248,6 +270,13 @@
         confirmedRevenueMvr: 9000,
         paidInvoice: false
       }
+    ];
+
+    let adminListings = [
+      { id: "gh-1", vendorId: "ven-1", vendorName: "Palm Haven Villa", title: "Palm Haven Kaashidhoo", category: "Guesthouses", priceMvr: 1150 },
+      { id: "tr-1", vendorId: "ven-2", vendorName: "Atoll Marine Transfers", title: "Kaashidhoo Express Speedboat", category: "Transport", priceMvr: 450 },
+      { id: "ex-1", vendorId: "ven-3", vendorName: "Kaashidhoo Blue Tours", title: "Kuruhinna & Lagoon Reef Snorkel", category: "Excursions", priceMvr: 650 },
+      { id: "rn-1", vendorId: "ven-4", vendorName: "MaaSeY Island Wheels", title: "Island Breeze Scooter Rental", category: "Rentals", priceMvr: 250 }
     ];
 
     let platformBookings = [
@@ -362,12 +391,31 @@
             <div class="flex flex-wrap gap-2">
               <button type="button" data-inspect-360="${v.id}" class="inspect-360-btn hud-btn px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Inspect 360° Eye-View</button>
               <button type="button" data-ven-approve="${v.id}" class="ven-app-btn hud-btn flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Approve Vendor</button>
-              <button type="button" data-ven-reject="${v.id}" class="ven-rej-btn hud-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 text-xs font-bold">Reject</button>
+              <button type="button" data-ven-reject="${v.id}" class="ven-rej-btn hud-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700 text-xs font-bold">Reject</button>
+              <button type="button" data-ven-remove="${v.id}" class="ven-rem-btn hud-btn px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold">Remove Vendor</button>
             </div>
           </div>
         `;
       }).join("");
       updateKPIs();
+    }
+
+    function renderAdminListings() {
+      const grid = document.getElementById("adminListingsGrid");
+      if (!adminListings.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">No active listings.</div>`;
+        return;
+      }
+      grid.innerHTML = adminListings.map(l => `
+        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 flex items-center justify-between gap-3 shadow-sm">
+          <div class="min-w-0">
+            <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">${escapeHtml(l.category)}</span>
+            <div class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(l.title)}</div>
+            <div class="text-xs text-slate-500">${escapeHtml(l.vendorName)} • ${l.priceMvr.toLocaleString()} MVR</div>
+          </div>
+          <button type="button" data-rem-listing="${l.id}" class="rem-listing-btn hud-btn px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold shrink-0">Remove</button>
+        </div>
+      `).join("");
     }
 
     function renderAdminBookings() {
@@ -463,6 +511,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       renderCustomers();
       renderVendors();
+      renderAdminListings();
       renderAdminBookings();
       renderCommissionLedger();
       const venSel = document.getElementById("adminReportVendor");
@@ -577,11 +626,51 @@
           const v = vendors.find(x => x.id === app.dataset.venApprove);
           if (v) { v.status = "verified"; renderVendors(); showToast(v.bizName + " verified!"); }
         }
+        const rem = e.target.closest(".ven-rem-btn");
+        if (rem) {
+          const v = vendors.find(x => x.id === rem.dataset.venRemove);
+          if (v) openConfirmRemove("Remove Vendor?", `Removing "${v.bizName}" will also delete all of their listings from Explore Kaashidhoo.`, () => {
+            vendors = vendors.filter(x => x.id !== v.id);
+            adminListings = adminListings.filter(l => l.vendorId !== v.id && l.vendorName !== v.bizName);
+            renderVendors();
+            renderAdminListings();
+            renderCommissionLedger();
+            showToast(v.bizName + " and their listings were removed.");
+          });
+          return;
+        }
         const rej = e.target.closest(".ven-rej-btn");
         if (rej) {
           const v = vendors.find(x => x.id === rej.dataset.venReject);
           if (v) { v.status = "rejected"; renderVendors(); showToast(v.bizName + " rejected."); }
         }
+      });
+
+      let pendingRemoveAction = null;
+      function openConfirmRemove(title, msg, onConfirm) {
+        document.getElementById("crTitle").textContent = title;
+        document.getElementById("crMsg").textContent = msg;
+        pendingRemoveAction = onConfirm;
+        document.getElementById("confirmRemoveModal").classList.remove("hidden");
+      }
+      document.getElementById("crCancelBtn").addEventListener("click", () => {
+        pendingRemoveAction = null;
+        document.getElementById("confirmRemoveModal").classList.add("hidden");
+      });
+      document.getElementById("crConfirmBtn").addEventListener("click", () => {
+        if (pendingRemoveAction) pendingRemoveAction();
+        pendingRemoveAction = null;
+        document.getElementById("confirmRemoveModal").classList.add("hidden");
+      });
+      document.getElementById("adminListingsGrid").addEventListener("click", e => {
+        const btn = e.target.closest(".rem-listing-btn");
+        if (!btn) return;
+        const l = adminListings.find(x => x.id === btn.dataset.remListing);
+        if (l) openConfirmRemove("Remove Listing?", `Remove "${l.title}" by ${l.vendorName} from the customer booking site?`, () => {
+          adminListings = adminListings.filter(x => x.id !== l.id);
+          renderAdminListings();
+          showToast(`Listing "${l.title}" removed.`);
+        });
       });
 
       document.getElementById("closeAdminPanoBtn").addEventListener("click", () => {
