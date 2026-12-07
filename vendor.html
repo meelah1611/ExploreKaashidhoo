@@ -62,7 +62,10 @@
         <span id="navVerifyPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
           Pending Admin Approval
         </span>
-
+        <button id="vProfileSheetBtn" type="button" class="hud-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
+          <i data-lucide="user" class="w-3.5 h-3.5"></i>
+          <span id="vProfileBtnLabel">Profile / Sign In</span>
+        </button>
       </div>
     </div>
   </nav>
@@ -257,6 +260,16 @@
         <h2 class="text-lg font-extrabold text-slate-900">Vendor Registration &amp; 360° Eye-View</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Login Email</label>
+            <input id="venRegEmail" type="email" placeholder="vendor@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Password (6+ chars)</label>
+            <input id="venRegPassword" type="password" placeholder="Create password" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Business Name</label>
             <input id="venBizName" type="text" value="Palm Haven Villa" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
@@ -360,6 +373,30 @@
     </div>
   </div>
 
+  <!-- Vendor Profile Sheet Modal -->
+  <div id="vProfileModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Vendor Profile</h3>
+        <button id="closeVProfileBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+        <div class="flex justify-between"><span class="text-slate-500">Business</span><strong id="vpBiz" class="text-slate-900"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Owner</span><strong id="vpOwner" class="text-slate-900"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Email</span><strong id="vpEmail" class="text-slate-700"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Mobile</span><strong id="vpPhone" class="text-slate-700"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Bank</span><strong id="vpBank" class="text-slate-700"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Verification</span><strong id="vpStatus" class="text-teal-700"></strong></div>
+        <div class="flex justify-between"><span class="text-slate-500">Plan</span><strong class="text-emerald-700">2-Mo Free → 10% Fee</strong></div>
+      </div>
+      <button id="vLogoutBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold transition">
+        Log Out
+      </button>
+    </div>
+  </div>
+
   <script>
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyApcsfeIpM6dqsdH8DGt3irAIvx1lp9vTk",
@@ -390,6 +427,9 @@
     };
 
     let vendorAccount = {
+      signedIn: false,
+      uid: "",
+      email: "",
       bizName: "Palm Haven Villa",
       owner: "Ibrahim Rasheed",
       phone: "+960 778-4510",
@@ -1045,11 +1085,33 @@
       });
 
       document.getElementById("venDocUpload").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; if (f && f.type.startsWith("image/")) tempVenDocUrl = await compressImageToDataUrl(f, 520, 0.6); });
-      document.getElementById("saveVendorKycBtn").addEventListener("click", () => {
+      document.getElementById("saveVendorKycBtn").addEventListener("click", async () => {
+        const regEmail = document.getElementById("venRegEmail").value.trim();
+        const regPass = document.getElementById("venRegPassword").value;
         vendorAccount.bizName = document.getElementById("venBizName").value.trim() || vendorAccount.bizName;
         vendorAccount.owner = document.getElementById("venOwnerName").value.trim() || vendorAccount.owner;
+        vendorAccount.phone = document.getElementById("venPhone").value.trim() || vendorAccount.phone;
+        vendorAccount.bank = document.getElementById("venBank").value.trim() || vendorAccount.bank;
+        let vId = vendorAccount.uid || ("ven-" + (vendorAccount.phone || "1").replace(/[^0-9]/g, ""));
+        if (fbAuth && regEmail && regPass.length >= 6) {
+          try {
+            const cred = await fbAuth.createUserWithEmailAndPassword(regEmail, regPass);
+            vId = cred.user.uid;
+            vendorAccount.email = regEmail;
+          } catch (err) {
+            if (fbAuth.currentUser) {
+              vId = fbAuth.currentUser.uid;
+              vendorAccount.email = fbAuth.currentUser.email || regEmail;
+            } else {
+              showToast("Account Error: " + (err.message || "Check email/password."));
+              return;
+            }
+          }
+        }
+        vendorAccount.signedIn = true;
+        vendorAccount.uid = vId;
+        updateVerificationUI();
         if (fbDb) {
-          const vId = "ven-" + (vendorAccount.phone || "1").replace(/[^0-9]/g, "");
           fbDb.collection("vendors").doc(vId).set({
             id: vId,
             bizName: vendorAccount.bizName,
@@ -1254,7 +1316,13 @@
           if (vDoc && vDoc.exists) {
             const d = vDoc.data();
             vendorAccount.bizName = d.bizName || vendorAccount.bizName;
+            vendorAccount.signedIn = true;
+            vendorAccount.uid = cred.user.uid;
+            vendorAccount.email = cred.user.email || "";
+            vendorAccount.phone = d.phone || vendorAccount.phone;
+            vendorAccount.bank = d.bank || vendorAccount.bank;
             vendorAccount.verificationStatus = d.verificationStatus || d.status || "pending";
+            document.getElementById("vProfileBtnLabel").textContent = vendorAccount.bizName;
           }
           updateVerificationUI();
           showToast("Signed in!");
@@ -1262,6 +1330,35 @@
           showToast("Sign In Error: " + (err.message || "Check credentials."));
         }
       });
+      document.getElementById("vProfileSheetBtn").addEventListener("click", () => {
+        if (!vendorAccount.signedIn) {
+          switchTab("profile");
+          document.getElementById("vTabSignInBtn").click();
+          return;
+        }
+        document.getElementById("vpBiz").textContent = vendorAccount.bizName;
+        document.getElementById("vpOwner").textContent = vendorAccount.owner;
+        document.getElementById("vpEmail").textContent = vendorAccount.email || "—";
+        document.getElementById("vpPhone").textContent = vendorAccount.phone;
+        document.getElementById("vpBank").textContent = vendorAccount.bank;
+        document.getElementById("vpStatus").textContent = vendorAccount.verificationStatus === "verified" ? "Verified ✓" : "Pending Admin Approval";
+        document.getElementById("vProfileModal").classList.remove("hidden");
+      });
+      document.getElementById("closeVProfileBtn").addEventListener("click", () => document.getElementById("vProfileModal").classList.add("hidden"));
+      document.getElementById("vLogoutBtn").addEventListener("click", async () => {
+        if (fbAuth) { try { await fbAuth.signOut(); } catch (e) {} }
+        vendorAccount.signedIn = false;
+        vendorAccount.uid = "";
+        vendorAccount.email = "";
+        vendorAccount.verificationStatus = "pending";
+        document.getElementById("vProfileModal").classList.add("hidden");
+        document.getElementById("vProfileBtnLabel").textContent = "Profile / Sign In";
+        updateVerificationUI();
+        switchTab("profile");
+        document.getElementById("vTabSignInBtn").click();
+        showToast("Logged out.");
+      });
+
       document.getElementById("vGoogleLoginBtn").addEventListener("click", async () => {
         if (!fbAuth) return;
         try {
@@ -1270,7 +1367,13 @@
           if (vDoc && vDoc.exists) {
             const d = vDoc.data();
             vendorAccount.bizName = d.bizName || vendorAccount.bizName;
+            vendorAccount.signedIn = true;
+            vendorAccount.uid = cred.user.uid;
+            vendorAccount.email = cred.user.email || "";
+            vendorAccount.phone = d.phone || vendorAccount.phone;
+            vendorAccount.bank = d.bank || vendorAccount.bank;
             vendorAccount.verificationStatus = d.verificationStatus || d.status || "pending";
+            document.getElementById("vProfileBtnLabel").textContent = vendorAccount.bizName;
           }
           updateVerificationUI();
           showToast("Signed in with Google!");
