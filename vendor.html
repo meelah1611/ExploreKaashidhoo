@@ -37,6 +37,8 @@
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-16">
 
+  <div id="recaptcha-container" class="hidden"></div>
+
   <!-- Toast Banner -->
   <div id="toastBox" class="fixed top-4 right-4 z-[120] hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-start gap-3">
     <i data-lucide="info" class="w-5 h-5 text-teal-400 shrink-0 mt-0.5"></i>
@@ -60,9 +62,7 @@
         <span id="navVerifyPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">
           Pending Admin Approval
         </span>
-        <button id="simAdminVerifyBtn" type="button" class="hud-btn px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">
-          Simulate Admin Verify
-        </button>
+
       </div>
     </div>
   </nav>
@@ -148,9 +148,7 @@
 
       <div class="flex items-center justify-between">
         <h2 class="text-lg font-extrabold text-slate-900">Customer Booking Requests</h2>
-        <button id="simNewBookingBtn" type="button" class="hud-btn px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
-          + Simulate Incoming Booking
-        </button>
+
       </div>
 
       <div id="vendorBookingsList" class="space-y-4"></div>
@@ -256,7 +254,7 @@
             <input id="vLoginOtpInput" type="text" maxlength="6" placeholder="Enter OTP" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <button id="vLoginSubmitBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Sign In with OTP</button>
-          <button id="vDemoLoginBtn" type="button" class="hud-btn w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Quick Demo Sign In (Verified Vendor)</button>
+
         </div>
 
         <div id="vRegisterPanel" class="space-y-4">
@@ -405,53 +403,9 @@
       verificationStatus: "pending" // pending | verified
     };
 
-    let vendorListings = [
-      {
-        id: "gh-1",
-        category: "Guesthouses",
-        title: "Palm Haven Kaashidhoo",
-        priceMvr: 1150,
-        location: "East Coconut Grove",
-        summary: "8 Total Rooms • 5 Available • 3 Booked",
-        img: SAMPLE_IMGS.guesthouse,
-        pano: SAMPLE_IMGS.pano
-      }
-    ];
+    let vendorListings = [];
 
-    let vendorBookings = [
-      {
-        id: "EK-1042",
-        customer: "Aishath Niha (+960 791-2204)",
-        service: "Palm Haven Kaashidhoo",
-        date: "2026-12-12",
-        qty: 2,
-        amountMvr: 2300,
-        expiresMins: 1420,
-        payMethod: "Bank Transfer",
-        category: "Guesthouses",
-        extension: { extraQty: 2, extraCostMvr: 2300, status: "Pending Vendor" },
-        status: "Chat Open",
-        slipUploaded: true,
-        vendorSigned: false,
-        messages: [
-          { from: "customer", text: "Hi! We arrive on the 08:30 speedboat. Can you arrange harbour pickup?" }
-        ]
-      },
-      {
-        id: "EK-1048",
-        customer: "Mohamed Ziyan (+960 774-8812)",
-        service: "Kaashidhoo Express Speedboat (Seat 2A)",
-        date: "2026-12-14",
-        qty: 1,
-        amountMvr: 450,
-        expiresMins: 114,
-        payMethod: "Pay on Arrival",
-        status: "Pending Vendor",
-        slipUploaded: false,
-        vendorSigned: false,
-        messages: []
-      }
-    ];
+    let vendorBookings = [];
 
     let tempGalleryPhotos = [];
     let tempSeatConfig = { rows: 6, leftCols: 2, rightCols: 2 };
@@ -506,17 +460,14 @@
     function updateVerificationUI() {
       const pill = document.getElementById("navVerifyPill");
       const gate = document.getElementById("gateBanner");
-      const btn = document.getElementById("simAdminVerifyBtn");
       if (vendorAccount.verificationStatus === "verified") {
         pill.textContent = "Verified Vendor ✓";
         pill.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800";
         gate.classList.add("hidden");
-        btn.textContent = "Verified (Preview)";
       } else {
         pill.textContent = "Pending Admin Approval";
         pill.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800";
         gate.classList.remove("hidden");
-        btn.textContent = "Simulate Admin Verify";
       }
     }
 
@@ -983,11 +934,7 @@
       document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
       document.getElementById("goProfileBtn").addEventListener("click", () => switchTab("profile"));
 
-      document.getElementById("simAdminVerifyBtn").addEventListener("click", () => {
-        vendorAccount.verificationStatus = vendorAccount.verificationStatus === "verified" ? "pending" : "verified";
-        updateVerificationUI();
-        showToast(vendorAccount.verificationStatus === "verified" ? "Vendor verified by Admin! Publishing & approvals unlocked." : "Vendor set back to Pending.");
-      });
+
 
       document.getElementById("pubCategory").addEventListener("change", renderCategoryFields);
 
@@ -1301,48 +1248,40 @@
         document.getElementById("vTabSignInBtn").className = "py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
       });
 
-      let vLoginOtp = null;
-      document.getElementById("vSendLoginOtpBtn").addEventListener("click", () => {
-        vLoginOtp = String(Math.floor(100000 + Math.random() * 900000));
-        const hint = document.getElementById("vLoginOtpHint");
-        hint.textContent = "Preview Vendor OTP: " + vLoginOtp;
-        hint.classList.remove("hidden");
-        showToast("Preview Vendor SMS OTP: " + vLoginOtp);
-      });
-      document.getElementById("vLoginSubmitBtn").addEventListener("click", () => {
-        const code = document.getElementById("vLoginOtpInput").value.trim();
-        if (!vLoginOtp || code !== vLoginOtp) {
-          showToast("Enter the 6-digit SMS OTP first.");
-          return;
+      let vLoginConf = null;
+      document.getElementById("vSendLoginOtpBtn").addEventListener("click", async () => {
+        const phone = document.getElementById("vLoginPhone").value.trim().replace(/\s+/g, "");
+        if (!fbAuth || !phone.startsWith("+")) { showToast("Enter phone with +960 code."); return; }
+        try {
+          if (!window.recaptchaVerifier) {
+            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", { size: "invisible" });
+          }
+          vLoginConf = await fbAuth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
+          showToast("SMS OTP sent to " + phone);
+        } catch (err) {
+          showToast("SMS Error: " + (err.message || "Check Firebase Phone Auth."));
         }
-        vendorAccount.verificationStatus = "verified";
-        updateVerificationUI();
-        showToast("Signed in as Verified Vendor!");
       });
-      document.getElementById("vDemoLoginBtn").addEventListener("click", () => {
-        vendorAccount.verificationStatus = "verified";
-        updateVerificationUI();
-        showToast("Signed in as Verified Demo Vendor!");
+      document.getElementById("vLoginSubmitBtn").addEventListener("click", async () => {
+        const phone = document.getElementById("vLoginPhone").value.trim().replace(/\s+/g, "");
+        const code = document.getElementById("vLoginOtpInput").value.trim();
+        if (!vLoginConf || !code) { showToast("Enter the 6-digit SMS OTP."); return; }
+        try {
+          await vLoginConf.confirm(code);
+          const vId = "ven-" + phone.replace(/[^0-9]/g, "");
+          const vDoc = fbDb ? await fbDb.collection("vendors").doc(vId).get() : null;
+          if (vDoc && vDoc.exists) {
+            const d = vDoc.data();
+            vendorAccount.bizName = d.bizName || vendorAccount.bizName;
+            vendorAccount.verificationStatus = d.verificationStatus || d.status || "pending";
+          }
+          updateVerificationUI();
+          showToast("Signed in!");
+        } catch (err) {
+          showToast("Invalid SMS code.");
+        }
       });
 
-      document.getElementById("simNewBookingBtn").addEventListener("click", () => {
-        vendorBookings.unshift({
-          id: "EK-" + Math.floor(1050 + Math.random() * 900),
-          customer: "Mariyam Sana (+960 765-3310)",
-          service: vendorListings[0] ? vendorListings[0].title : "Palm Haven Kaashidhoo",
-          date: "2026-12-20",
-          qty: 2,
-          amountMvr: 1150,
-          expiresMins: 120,
-          payMethod: "Bank Transfer",
-          status: "Pending Vendor",
-          slipUploaded: false,
-          vendorSigned: false,
-          messages: []
-        });
-        renderVendorBookings();
-        showToast("New customer booking request received!");
-      });
 
       document.getElementById("vendorBookingsList").addEventListener("click", e => {
         const extApp = e.target.closest(".ext-app-btn");

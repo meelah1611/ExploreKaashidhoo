@@ -369,9 +369,7 @@
           </div>
         </div>
 
-        <button id="simulateVerifyBtn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition">
-          Simulate Admin Verification (Preview Mode)
-        </button>
+
         <button id="signOutBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition">
           Sign Out
         </button>
@@ -400,9 +398,7 @@
         <button id="signInSubmitBtn" type="button" class="w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-sm transition">
           Sign In with Mobile OTP
         </button>
-        <button id="demoVerifiedSignInBtn" type="button" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
-          Quick Demo Sign In (Verified Customer)
-        </button>
+
       </div>
 
       <!-- Registration View -->
@@ -746,27 +742,7 @@
       }
     ];
 
-    let bookings = [
-      {
-        id: "EK-1042",
-        listingId: "gh-1",
-        category: "Guesthouses",
-        unitPriceMvr: 1150,
-        extension: null,
-        title: "Palm Haven Kaashidhoo",
-        vendor: "Palm Haven Villa",
-        date: "2026-12-12",
-        qty: 2,
-        payMethod: "Bank Transfer",
-        expiresMins: 1410,
-        status: "Chat Open", // Pending Vendor | Chat Open | Slip Uploaded | Stage 2 Confirmed
-        slipName: "",
-        signed: false,
-        messages: [
-          { from: "vendor", text: "Maruhabaa! Your dates are available. Please transfer 2,300 MVR to BML 7730-000123-456 and upload the slip here." }
-        ]
-      }
-    ];
+    let bookings = [];
 
     // Safe localStorage helpers
     function loadState() {
@@ -1222,18 +1198,15 @@
         if (userAccount.verificationStatus === "verified") {
           pill.textContent = "Verified";
           pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700";
-          document.getElementById("simulateVerifyBtn").classList.add("hidden");
           rejAlert.classList.add("hidden");
         } else if (userAccount.verificationStatus === "rejected") {
           pill.textContent = "Rejected — Needs Fix";
           pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700";
-          document.getElementById("simulateVerifyBtn").classList.add("hidden");
           document.getElementById("accRejectMsg").textContent = userAccount.rejectionReason || "Please re-upload a clearer ID and selfie.";
           rejAlert.classList.remove("hidden");
         } else {
           pill.textContent = "Pending Admin Approval";
           pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-700";
-          document.getElementById("simulateVerifyBtn").classList.remove("hidden");
         }
       } else {
         document.getElementById("authModeTabs").classList.remove("hidden");
@@ -1813,64 +1786,86 @@
       document.getElementById("tabSignInBtn").addEventListener("click", () => switchAuthTab("signin"));
       document.getElementById("tabRegisterBtn").addEventListener("click", () => switchAuthTab("register"));
 
-      let loginGeneratedOtp = null;
-      document.getElementById("sendLoginOtpBtn").addEventListener("click", () => {
-        const phone = document.getElementById("loginPhone").value.trim();
-        if (phone.length < 7) {
-          showToast("Enter your registered mobile number.");
+      let loginConfirmation = null;
+      document.getElementById("sendLoginOtpBtn").addEventListener("click", async () => {
+        const phone = document.getElementById("loginPhone").value.trim().replace(/\s+/g, "");
+        if (!phone.startsWith("+") || phone.length < 8) {
+          showToast("Enter your registered mobile number (e.g. +9607XXXXXX).");
           return;
         }
-        loginGeneratedOtp = String(Math.floor(100000 + Math.random() * 900000));
-        const hint = document.getElementById("loginOtpHint");
-        hint.textContent = "Preview Mode Login OTP: " + loginGeneratedOtp;
-        hint.classList.remove("hidden");
-        showToast("Preview Login SMS OTP: " + loginGeneratedOtp);
+        if (!fbAuth) { showToast("Firebase Auth is not initialized."); return; }
+        try {
+          if (!window.recaptchaVerifier) {
+            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", { size: "invisible" });
+          }
+          loginConfirmation = await fbAuth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
+          showToast("Login SMS OTP sent to " + phone);
+        } catch (err) {
+          showToast("SMS Error: " + (err.message || "Check Phone Auth in Firebase Console."));
+        }
       });
 
-      document.getElementById("signInSubmitBtn").addEventListener("click", () => {
-        const phone = document.getElementById("loginPhone").value.trim();
+      document.getElementById("signInSubmitBtn").addEventListener("click", async () => {
+        const phone = document.getElementById("loginPhone").value.trim().replace(/\s+/g, "");
         const code = document.getElementById("loginOtpInput").value.trim();
-        if (!loginGeneratedOtp || code !== loginGeneratedOtp) {
-          showToast("Enter the 6-digit SMS OTP first.");
+        if (!loginConfirmation || !code) {
+          showToast("Send SMS OTP and enter the 6-digit code.");
           return;
         }
-        userAccount = { signedIn: true, name: "Aishath Niha", phone, verificationStatus: "verified" };
-        saveState();
-        updateAuthUI();
-        openAuthModal();
-        showToast("Signed in! Your verified account is ready.");
+        try {
+          await loginConfirmation.confirm(code);
+          const uDoc = fbDb ? await fbDb.collection("users").doc(phone).get() : null;
+          const d = uDoc && uDoc.exists ? uDoc.data() : {};
+          userAccount = {
+            signedIn: true,
+            name: d.name || "Customer",
+            phone,
+            verificationStatus: d.verificationStatus || d.status || "pending",
+            rejectionReason: d.rejectionReason || ""
+          };
+          saveState();
+          updateAuthUI();
+          openAuthModal();
+          showToast("Signed in!");
+        } catch (err) {
+          showToast("Invalid SMS code. Please try again.");
+        }
       });
 
-      document.getElementById("demoVerifiedSignInBtn").addEventListener("click", () => {
-        const phone = document.getElementById("loginPhone").value.trim() || "+960 791-2204";
-        userAccount = { signedIn: true, name: "Aishath Niha", phone, verificationStatus: "verified" };
-        saveState();
-        updateAuthUI();
-        openAuthModal();
-        showToast("Signed in as Verified Demo Customer.");
-      });
 
-      document.getElementById("sendOtpBtn").addEventListener("click", () => {
-        const phone = document.getElementById("regPhone").value.trim();
-        if (phone.length < 7) {
-          showToast("Enter a valid mobile number first.");
+
+      let regConfirmation = null;
+      document.getElementById("sendOtpBtn").addEventListener("click", async () => {
+        const phone = document.getElementById("regPhone").value.trim().replace(/\s+/g, "");
+        if (!phone.startsWith("+") || phone.length < 8) {
+          showToast("Enter a valid mobile number with country code (e.g. +9607XXXXXX).");
           return;
         }
-        generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
-        const hint = document.getElementById("previewOtpHint");
-        hint.textContent = "Preview Mode Test SMS OTP: " + generatedOtp;
-        hint.classList.remove("hidden");
-        showToast("Preview SMS OTP: " + generatedOtp);
+        if (!fbAuth) { showToast("Firebase Auth is not initialized."); return; }
+        try {
+          if (!window.recaptchaVerifier) {
+            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", { size: "invisible" });
+          }
+          regConfirmation = await fbAuth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
+          showToast("SMS OTP sent to " + phone);
+        } catch (err) {
+          showToast("SMS Error: " + (err.message || "Check Phone Auth & +960 policy in Firebase Console."));
+        }
       });
 
-      document.getElementById("verifyOtpBtn").addEventListener("click", () => {
+      document.getElementById("verifyOtpBtn").addEventListener("click", async () => {
         const entered = document.getElementById("regOtp").value.trim();
-        if (generatedOtp && entered === generatedOtp) {
+        if (!regConfirmation || !entered) {
+          showToast("Send SMS OTP and enter the 6-digit code.");
+          return;
+        }
+        try {
+          await regConfirmation.confirm(entered);
           otpVerified = true;
           document.getElementById("otpVerifiedBadge").classList.remove("hidden");
-          showToast("Mobile number verified!");
-        } else {
-          showToast("Invalid OTP code. Tap Send SMS OTP to get a test code.");
+          showToast("Mobile number verified via SMS!");
+        } catch (err) {
+          showToast("Invalid SMS code. Please try again.");
         }
       });
 
@@ -1948,13 +1943,7 @@
         showToast("KYC submitted! Waiting for Admin approval.");
       });
 
-      document.getElementById("simulateVerifyBtn").addEventListener("click", () => {
-        userAccount.verificationStatus = "verified";
-        saveState();
-        updateAuthUI();
-        openAuthModal();
-        showToast("Customer account verified! Booking is now unlocked.");
-      });
+
 
       document.getElementById("resubmitKycBtn").addEventListener("click", () => {
         document.getElementById("regName").value = userAccount.name || "";
@@ -2071,16 +2060,7 @@
           showToast("Booking cancelled.");
           return;
         }
-        const simBtn = e.target.closest(".sim-approve-btn");
-        if (simBtn) {
-          const b = bookings.find(x => x.id === simBtn.dataset.simApprove);
-          if (b) {
-            b.status = "Chat Open";
-            b.messages.push({ from: "vendor", text: "Request approved! Let us know if you need harbour pickup." });
-            saveState();
-            renderMyBookings();
-          }
-        }
+
         const chatBtn = e.target.closest(".send-chat-btn");
         if (chatBtn) {
           const id = chatBtn.dataset.sendChat;
