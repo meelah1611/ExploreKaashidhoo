@@ -1073,6 +1073,34 @@
       document.getElementById("saveVendorKycBtn").addEventListener("click", () => {
         vendorAccount.bizName = document.getElementById("venBizName").value.trim() || vendorAccount.bizName;
         vendorAccount.owner = document.getElementById("venOwnerName").value.trim() || vendorAccount.owner;
+        if (fbDb) {
+          const vId = "ven-" + (vendorAccount.phone || "1").replace(/[^0-9]/g, "");
+          fbDb.collection("vendors").doc(vId).set({
+            id: vId,
+            bizName: vendorAccount.bizName,
+            owner: vendorAccount.owner,
+            phone: vendorAccount.phone,
+            bank: vendorAccount.bank,
+            coords: vendorAccount.coords.join(", "),
+            pano: SAMPLE_IMGS.pano,
+            status: "pending",
+            verificationStatus: "pending",
+            promoPhase: "free_launch",
+            confirmedRevenueMvr: 0,
+            paidInvoice: false
+          }, { merge: true }).catch(() => {});
+          fbDb.collection("vendors").doc(vId).onSnapshot(doc => {
+            if (doc.exists) {
+              const d = doc.data();
+              const ns = d.verificationStatus || d.status || "pending";
+              if (ns !== vendorAccount.verificationStatus) {
+                vendorAccount.verificationStatus = ns;
+                updateVerificationUI();
+                if (ns === "verified") showToast("Vendor verified by Admin!");
+              }
+            }
+          }, () => {});
+        }
         showToast("Vendor KYC & 360° Pin submitted to Admin Portal!");
       });
 

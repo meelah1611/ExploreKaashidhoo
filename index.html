@@ -1574,6 +1574,22 @@
           }
         }, err => console.warn("Firestore listings listener:", err));
 
+        if (userAccount.signedIn && userAccount.phone) {
+          const uKey = userAccount.phone.replace(/[^0-9+]/g, "");
+          fbDb.collection("users").doc(uKey).onSnapshot(doc => {
+            if (doc.exists) {
+              const d = doc.data();
+              const newStatus = d.verificationStatus || d.status || "pending";
+              if (newStatus !== userAccount.verificationStatus) {
+                userAccount.verificationStatus = newStatus;
+                saveState();
+                updateAuthUI();
+                if (newStatus === "verified") showToast("Your account was verified by Admin! Booking is unlocked.");
+              }
+            }
+          }, () => {});
+        }
+
         fbDb.collection("bookings").onSnapshot(snap => {
           if (!snap.empty) {
             const remoteBk = [];
@@ -1863,7 +1879,22 @@
         if (fbDb) { fbDb.collection("users").doc(phone.replace(/[^0-9+]/g, "")).set({ name, phone, otpVerified: true, idDoc: "Uploaded_ID.jpg", selfieOk: true, status: "pending", verificationStatus: "pending", createdAt: Date.now() }).catch(() => {}); }
         updateAuthUI();
         openAuthModal();
-        showToast("KYC submitted! Use Simulate Admin Verification to unlock booking.");
+        if (fbDb) {
+          const uKey = phone.replace(/[^0-9+]/g, "");
+          fbDb.collection("users").doc(uKey).onSnapshot(doc => {
+            if (doc.exists) {
+              const d = doc.data();
+              const newStatus = d.verificationStatus || d.status || "pending";
+              if (newStatus !== userAccount.verificationStatus) {
+                userAccount.verificationStatus = newStatus;
+                saveState();
+                updateAuthUI();
+                if (newStatus === "verified") showToast("Your account was verified by Admin! Booking is unlocked.");
+              }
+            }
+          }, () => {});
+        }
+        showToast("KYC submitted! Waiting for Admin approval.");
       });
 
       document.getElementById("simulateVerifyBtn").addEventListener("click", () => {

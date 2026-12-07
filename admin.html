@@ -675,12 +675,12 @@
         const app = e.target.closest(".cust-app-btn");
         if (app) {
           const c = customers.find(x => x.id === app.dataset.custApprove);
-          if (c) { c.status = "verified"; renderCustomers(); showToast(c.name + " verified!"); }
+          if (c) { c.status = "verified"; if (fbDb) { fbDb.collection("users").doc(c.id).set({ status: "verified", verificationStatus: "verified" }, { merge: true }).catch(() => {}); } renderCustomers(); showToast(c.name + " verified!"); }
         }
         const rej = e.target.closest(".cust-rej-btn");
         if (rej) {
           const c = customers.find(x => x.id === rej.dataset.custReject);
-          if (c) { c.status = "rejected"; renderCustomers(); showToast(c.name + " rejected."); }
+          if (c) { c.status = "rejected"; if (fbDb) { fbDb.collection("users").doc(c.id).set({ status: "rejected", verificationStatus: "rejected" }, { merge: true }).catch(() => {}); } renderCustomers(); showToast(c.name + " rejected."); }
         }
       });
 
@@ -693,7 +693,7 @@
         const app = e.target.closest(".ven-app-btn");
         if (app) {
           const v = vendors.find(x => x.id === app.dataset.venApprove);
-          if (v) { v.status = "verified"; renderVendors(); showToast(v.bizName + " verified!"); }
+          if (v) { v.status = "verified"; if (fbDb) { fbDb.collection("vendors").doc(v.id).set({ status: "verified", verificationStatus: "verified" }, { merge: true }).catch(() => {}); } renderVendors(); showToast(v.bizName + " verified!"); }
         }
         const rem = e.target.closest(".ven-rem-btn");
         if (rem) {
@@ -716,7 +716,7 @@
         const rej = e.target.closest(".ven-rej-btn");
         if (rej) {
           const v = vendors.find(x => x.id === rej.dataset.venReject);
-          if (v) { v.status = "rejected"; renderVendors(); showToast(v.bizName + " rejected."); }
+          if (v) { v.status = "rejected"; if (fbDb) { fbDb.collection("vendors").doc(v.id).set({ status: "rejected", verificationStatus: "rejected" }, { merge: true }).catch(() => {}); } renderVendors(); showToast(v.bizName + " rejected."); }
         }
       });
 
