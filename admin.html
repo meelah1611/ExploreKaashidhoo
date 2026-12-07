@@ -415,7 +415,7 @@
               <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${pill}">${c.status}</span>
             </div>
             <div class="grid grid-cols-3 gap-2 text-[11px] bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
-              <div><span class="text-slate-400 block">SMS OTP</span><strong class="text-emerald-700">${c.otpVerified ? "✓ Verified" : "Pending"}</strong></div>
+              <div><span class="text-slate-400 block">Auth</span><strong class="text-emerald-700">${escapeHtml(c.authMethod || (c.otpVerified ? "SMS OTP" : "Email"))}</strong></div>
               <div>
                 <span class="text-slate-400 block mb-1">ID / Passport</span>
                 ${c.idImageDataUrl

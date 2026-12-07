@@ -242,19 +242,15 @@
         <div id="vSignInPanel" class="hidden space-y-3">
           <h2 class="text-lg font-extrabold text-slate-900">Returning Vendor Sign In</h2>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Registered Mobile (+960)</label>
-            <div class="flex gap-2">
-              <input id="vLoginPhone" type="tel" value="+960 778-4510" class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-              <button id="vSendLoginOtpBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shrink-0">Send SMS OTP</button>
-            </div>
-            <div id="vLoginOtpHint" class="hidden mt-1.5 text-xs font-semibold text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-2.5 py-1.5"></div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+            <input id="vLoginEmail" type="email" placeholder="vendor@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">6-Digit SMS Code</label>
-            <input id="vLoginOtpInput" type="text" maxlength="6" placeholder="Enter OTP" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+            <input id="vLoginPassword" type="password" placeholder="••••••••" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
-          <button id="vLoginSubmitBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Sign In with OTP</button>
-
+          <button id="vLoginSubmitBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Sign In</button>
+          <button id="vGoogleLoginBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold">Continue with Google</button>
         </div>
 
         <div id="vRegisterPanel" class="space-y-4">
@@ -1248,28 +1244,13 @@
         document.getElementById("vTabSignInBtn").className = "py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
       });
 
-      let vLoginConf = null;
-      document.getElementById("vSendLoginOtpBtn").addEventListener("click", async () => {
-        const phone = document.getElementById("vLoginPhone").value.trim().replace(/\s+/g, "");
-        if (!fbAuth || !phone.startsWith("+")) { showToast("Enter phone with +960 code."); return; }
-        try {
-          if (!window.recaptchaVerifier) {
-            window.recaptchaVerifier = new firebase.auth.RecaptchaVerifier("recaptcha-container", { size: "invisible" });
-          }
-          vLoginConf = await fbAuth.signInWithPhoneNumber(phone, window.recaptchaVerifier);
-          showToast("SMS OTP sent to " + phone);
-        } catch (err) {
-          showToast("SMS Error: " + (err.message || "Check Firebase Phone Auth."));
-        }
-      });
       document.getElementById("vLoginSubmitBtn").addEventListener("click", async () => {
-        const phone = document.getElementById("vLoginPhone").value.trim().replace(/\s+/g, "");
-        const code = document.getElementById("vLoginOtpInput").value.trim();
-        if (!vLoginConf || !code) { showToast("Enter the 6-digit SMS OTP."); return; }
+        const email = document.getElementById("vLoginEmail").value.trim();
+        const pass = document.getElementById("vLoginPassword").value;
+        if (!fbAuth || !email || !pass) { showToast("Enter vendor email and password."); return; }
         try {
-          await vLoginConf.confirm(code);
-          const vId = "ven-" + phone.replace(/[^0-9]/g, "");
-          const vDoc = fbDb ? await fbDb.collection("vendors").doc(vId).get() : null;
+          const cred = await fbAuth.signInWithEmailAndPassword(email, pass);
+          const vDoc = fbDb ? await fbDb.collection("vendors").doc(cred.user.uid).get() : null;
           if (vDoc && vDoc.exists) {
             const d = vDoc.data();
             vendorAccount.bizName = d.bizName || vendorAccount.bizName;
@@ -1278,9 +1259,26 @@
           updateVerificationUI();
           showToast("Signed in!");
         } catch (err) {
-          showToast("Invalid SMS code.");
+          showToast("Sign In Error: " + (err.message || "Check credentials."));
         }
       });
+      document.getElementById("vGoogleLoginBtn").addEventListener("click", async () => {
+        if (!fbAuth) return;
+        try {
+          const cred = await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+          const vDoc = fbDb ? await fbDb.collection("vendors").doc(cred.user.uid).get() : null;
+          if (vDoc && vDoc.exists) {
+            const d = vDoc.data();
+            vendorAccount.bizName = d.bizName || vendorAccount.bizName;
+            vendorAccount.verificationStatus = d.verificationStatus || d.status || "pending";
+          }
+          updateVerificationUI();
+          showToast("Signed in with Google!");
+        } catch (err) {
+          showToast("Google Sign-In Error: " + (err.message || "Enable Google provider."));
+        }
+      });
+
 
 
       document.getElementById("vendorBookingsList").addEventListener("click", e => {
