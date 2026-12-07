@@ -12,6 +12,9 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     * { font-family: 'Inter', sans-serif; }
     html { scroll-behavior: smooth; }
@@ -131,6 +134,8 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-24">
+
+  <div id="recaptcha-container" class="hidden"></div>
 
   <!-- Toast Banner -->
   <div id="toastBox" class="fixed top-4 right-4 z-[120] hidden max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl border border-slate-700 flex items-start gap-3">
@@ -599,10 +604,23 @@
   <script>
     // Firebase Placeholder Config (Replace when deploying live)
     const FIREBASE_CONFIG = {
-      apiKey: "PREVIEW_MODE",
-      authDomain: "explore-kaashidhoo.firebaseapp.com",
-      projectId: "explore-kaashidhoo"
+      apiKey: "AIzaSyApcsfeIpM6dqsdH8DGt3irAIvx1lp9vTk",
+      authDomain: "explore--kaashidhoo.firebaseapp.com",
+      projectId: "explore--kaashidhoo",
+      storageBucket: "explore--kaashidhoo.firebasestorage.app",
+      messagingSenderId: "81724654035",
+      appId: "1:81724654035:web:b53ee3034249f901f7ef26"
     };
+
+    let fbApp = null, fbAuth = null, fbDb = null;
+    try {
+      if (window.firebase && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.apiKey !== "PREVIEW_MODE") {
+        fbApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+        fbAuth = firebase.auth();
+        fbDb = firebase.firestore();
+      }
+    } catch (e) { console.warn("Firebase init skipped:", e); }
+
     const MVR_PER_USD = 15.42;
     let currency = "MVR";
     let activeCategory = "All";
@@ -1534,6 +1552,41 @@
       loadState();
       updateAuthUI();
       renderListings();
+
+      if (fbDb) {
+        fbDb.collection("listings").onSnapshot(snap => {
+          if (!snap.empty) {
+            const remote = [];
+            snap.forEach(doc => remote.push({ id: doc.id, ...doc.data() }));
+            LISTINGS.length = 0;
+            remote.forEach(r => LISTINGS.push(r));
+            renderListings();
+            renderMapPins();
+          } else if (snap.metadata && !snap.metadata.fromCache) {
+            // If Admin deleted all listings in Firestore, reflect empty state
+            fbDb.collection("_meta").doc("seeded").get().then(m => {
+              if (m.exists) {
+                LISTINGS.length = 0;
+                renderListings();
+                renderMapPins();
+              }
+            }).catch(() => {});
+          }
+        }, err => console.warn("Firestore listings listener:", err));
+
+        fbDb.collection("bookings").onSnapshot(snap => {
+          if (!snap.empty) {
+            const remoteBk = [];
+            snap.forEach(doc => remoteBk.push({ id: doc.id, ...doc.data() }));
+            bookings = remoteBk;
+            saveState();
+            updateAuthUI();
+            if (!document.getElementById("myBookingsModal").classList.contains("hidden")) {
+              renderMyBookings();
+            }
+          }
+        }, err => console.warn("Firestore bookings listener:", err));
+      }
       if (window.lucide) lucide.createIcons();
 
 
@@ -1807,6 +1860,7 @@
         }
         userAccount = { signedIn: true, name, phone, verificationStatus: "pending" };
         saveState();
+        if (fbDb) { fbDb.collection("users").doc(phone.replace(/[^0-9+]/g, "")).set({ name, phone, otpVerified: true, idDoc: "Uploaded_ID.jpg", selfieOk: true, status: "pending", verificationStatus: "pending", createdAt: Date.now() }).catch(() => {}); }
         updateAuthUI();
         openAuthModal();
         showToast("KYC submitted! Use Simulate Admin Verification to unlock booking.");
@@ -1895,6 +1949,7 @@
         };
         bookings.unshift(newBk);
         saveState();
+        if (fbDb) { fbDb.collection("bookings").doc(newBk.id).set(newBk).catch(() => {}); }
         updateAuthUI();
         document.getElementById("bookingModal").classList.add("hidden");
         showToast("Booking request " + newBk.id + " sent to " + item.vendor + "!");
