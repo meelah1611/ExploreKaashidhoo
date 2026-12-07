@@ -418,11 +418,15 @@
               <div><span class="text-slate-400 block">SMS OTP</span><strong class="text-emerald-700">${c.otpVerified ? "✓ Verified" : "Pending"}</strong></div>
               <div>
                 <span class="text-slate-400 block mb-1">ID / Passport</span>
-                ${c.idImageDataUrl ? `<img src="${c.idImageDataUrl}" data-kv-title="${escapeHtml(c.name)} — ID/Passport" class="kv-thumb cursor-zoom-in w-full h-14 object-cover rounded-lg border border-slate-300" alt="ID" />` : `<strong class="text-slate-800 truncate block">${escapeHtml(c.idDoc || "Uploaded")}</strong>`}
+                ${c.idImageDataUrl
+                  ? `<img src="${c.idImageDataUrl}" data-kv-title="${escapeHtml(c.name)} — ID/Passport" class="kv-thumb cursor-zoom-in w-full h-16 object-cover rounded-lg border border-slate-300 mb-1" alt="ID" /><button type="button" data-kv-src="${c.idImageDataUrl}" data-kv-title="${escapeHtml(c.name)} — ID/Passport" class="kv-open-btn w-full py-1 rounded bg-slate-900 text-white text-[10px] font-bold">View ID</button>`
+                  : `<span class="text-[10px] text-amber-700 font-semibold">Re-submit KYC to attach photo</span>`}
               </div>
               <div>
                 <span class="text-slate-400 block mb-1">Live Selfie</span>
-                ${c.selfieDataUrl ? `<img src="${c.selfieDataUrl}" data-kv-title="${escapeHtml(c.name)} — Live Selfie" class="kv-thumb cursor-zoom-in w-full h-14 object-cover rounded-lg border border-slate-300" alt="Selfie" />` : `<strong class="text-emerald-700">${c.selfieOk ? "✓ Captured" : "Missing"}</strong>`}
+                ${c.selfieDataUrl
+                  ? `<img src="${c.selfieDataUrl}" data-kv-title="${escapeHtml(c.name)} — Live Selfie" class="kv-thumb cursor-zoom-in w-full h-16 object-cover rounded-lg border border-slate-300 mb-1" alt="Selfie" /><button type="button" data-kv-src="${c.selfieDataUrl}" data-kv-title="${escapeHtml(c.name)} — Live Selfie" class="kv-open-btn w-full py-1 rounded bg-slate-900 text-white text-[10px] font-bold">View Selfie</button>`
+                  : `<span class="text-[10px] text-amber-700 font-semibold">Re-submit KYC to attach selfie</span>`}
               </div>
             </div>
             ${c.status === "rejected" && c.rejectionReason ? `<div class="text-[11px] bg-rose-50 border border-rose-200 text-rose-800 rounded-lg px-2.5 py-1.5"><strong>Reason:</strong> ${escapeHtml(c.rejectionReason)}</div>` : ""}
@@ -851,9 +855,11 @@
 
       document.addEventListener("click", e => {
         const thumb = e.target.closest(".kv-thumb");
-        if (!thumb) return;
-        document.getElementById("kvTitle").textContent = thumb.dataset.kvTitle || "KYC Document";
-        document.getElementById("kvImg").src = thumb.src;
+        const btn = e.target.closest(".kv-open-btn");
+        if (!thumb && !btn) return;
+        const el = thumb || btn;
+        document.getElementById("kvTitle").textContent = el.dataset.kvTitle || "KYC Document";
+        document.getElementById("kvImg").src = thumb ? thumb.src : el.dataset.kvSrc;
         document.getElementById("kycViewerModal").classList.remove("hidden");
       });
       document.getElementById("closeKvBtn").addEventListener("click", () => document.getElementById("kycViewerModal").classList.add("hidden"));
