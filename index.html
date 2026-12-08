@@ -1438,7 +1438,10 @@
           </div>
 
           <div>
-            <div class="text-xs font-bold text-slate-800 mb-2">Ferry Schedule</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="text-xs font-bold text-slate-800">Ferry Schedule ${item.scheduleMonth ? "(" + item.scheduleMonth + ")" : ""}</div>
+              ${item.googleSheetUrl ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">✓ Live Google Sheet Synced</span>` : ""}
+            </div>
             <div class="rounded-xl border border-slate-200 overflow-hidden">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-600 font-bold">

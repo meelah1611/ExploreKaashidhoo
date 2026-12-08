@@ -70,6 +70,48 @@
     </div>
   </nav>
 
+  <!-- Vendor Auth-Only Landing Screen (Shown before Sign In) -->
+  <section id="vendorAuthLanding" class="max-w-lg mx-auto px-4 pt-10 pb-16">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-12 h-12 rounded-2xl bg-teal-600 text-white flex items-center justify-center mx-auto shadow-sm">
+          <i data-lucide="store" class="w-6 h-6"></i>
+        </div>
+        <h1 class="text-xl font-extrabold text-slate-900">Explore Kaashidhoo Vendor Portal</h1>
+        <p class="text-xs text-slate-500">Sign in to manage your listings &amp; bookings, or sign up your Kaashidhoo business.</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100">
+        <button id="landSignInBtn" type="button" class="py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition">Sign In</button>
+        <button id="landSignUpBtn" type="button" class="py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">Sign Up</button>
+      </div>
+
+      <div id="landSignUpNotice" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs space-y-1.5">
+        <div class="font-extrabold text-sm text-emerald-800">✓ You are signed up!</div>
+        <p>Your business profile has been submitted and is currently <strong>being verified by Explore Kaashidhoo Admin</strong>. Once approved, sign in to access your Vendor Home dashboard.</p>
+      </div>
+
+      <div id="landSignInForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+          <input id="landLoginEmail" type="email" placeholder="vendor@example.com" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input id="landLoginPass" type="password" placeholder="••••••••" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <button id="landLoginSubmitBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Sign In to Vendor Home</button>
+        <button id="landGoogleBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold">Continue with Google</button>
+      </div>
+
+      <div id="landSignUpHint" class="hidden space-y-3 text-center">
+        <p class="text-xs text-slate-600">Complete your business KYC, Logo, Kaashidhoo Map Pin, and 360° Eye-View to register.</p>
+        <button id="openFullRegBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Open Vendor Sign Up Form</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="vendorDashboardShell" class="hidden">
   <!-- Sub-Navigation Tabs (In-Game HUD Style) -->
   <div class="bg-white border-b border-slate-200/80">
     <div class="max-w-6xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto">
@@ -342,6 +384,7 @@
       </div>
     </section>
   </main>
+  </div>
 
   <!-- Separate Listing Report Modal -->
   <div id="listingReportModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
@@ -360,6 +403,38 @@
       <button id="exportListingCsvBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
         Download Listing CSV Report
       </button>
+    </div>
+  </div>
+
+  <!-- Modify Listing Modal (Requires Admin Re-Approval) -->
+  <div id="modifyListingModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Modify Listing</h3>
+        <button id="closeModBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-semibold">
+        Note: Every modification requires Explore Kaashidhoo Admin approval before going live again.
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Service Title</label>
+          <input id="modTitleInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Price (MVR)</label>
+          <input id="modPriceInput" type="number" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Location</label>
+          <input id="modLocInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Summary / Bio</label>
+          <textarea id="modSummaryInput" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+      </div>
+      <button id="saveModBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Submit Modification for Admin Approval</button>
     </div>
   </div>
 
@@ -500,7 +575,23 @@
       window._toastTimer = setTimeout(() => box.classList.add("hidden"), 4200);
     }
 
+    function updatePortalAuthGate() {
+      const landing = document.getElementById("vendorAuthLanding");
+      const shell = document.getElementById("vendorDashboardShell");
+      if (vendorAccount.signedIn && vendorAccount.verificationStatus === "verified") {
+        landing.classList.add("hidden");
+        shell.classList.remove("hidden");
+      } else if (vendorAccount.signedIn && vendorAccount.isRegistering) {
+        landing.classList.add("hidden");
+        shell.classList.remove("hidden");
+      } else {
+        landing.classList.remove("hidden");
+        shell.classList.add("hidden");
+      }
+    }
+
     function updateVerificationUI() {
+      updatePortalAuthGate();
       const pill = document.getElementById("navVerifyPill");
       const gate = document.getElementById("gateBanner");
       if (vendorAccount.verificationStatus === "verified") {
@@ -628,18 +719,30 @@
         }
 
         box.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Ferry Route</label>
-              <input id="trRoute" type="text" value="Malé Jetty → Kaashidhoo" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-3">
+            <div class="text-xs font-bold text-teal-950">Full-Month Trip Schedule</div>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Schedule Month</label>
+                <input id="trMonth" type="month" value="2026-12" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Ferry Route</label>
+                <input id="trRoute" type="text" value="Malé Jetty ↔ Kaashidhoo" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Departure</label>
+                <input id="trDep" type="time" value="08:30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Return / Arrival</label>
+                <input id="trArr" type="time" value="15:00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Departure Time</label>
-              <input id="trDep" type="time" value="08:30" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Arrival Time</label>
-              <input id="trArr" type="time" value="09:45" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Optional: Link Existing Booking Google Sheet (Published CSV / Share Link)</label>
+              <input id="trSheetUrl" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="w-full px-3 py-2 rounded-xl border border-teal-200 text-xs bg-white" />
+              <div class="text-[10px] text-teal-800 mt-1">If linked, live trips &amp; seat availability from your Google Sheet will sync to both Vendor and Customer portals.</div>
             </div>
           </div>
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
@@ -757,6 +860,7 @@
               <span class="text-[10px] text-emerald-700 font-bold">✓ 360° Eye-View</span>
               <div class="flex gap-1.5">
                 <button type="button" data-lr-id="${l.id}" class="lr-open-btn px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold">Report</button>
+                <button type="button" data-mod-id="${l.id}" class="mod-open-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">Modify</button>
                 <button type="button" data-qa-id="${l.id}" class="qa-open-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Update Availability</button>
               </div>
             </div>
@@ -932,6 +1036,84 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       updateVerificationUI();
+
+      document.getElementById("landSignInBtn").addEventListener("click", () => {
+        document.getElementById("landSignInForm").classList.remove("hidden");
+        document.getElementById("landSignUpHint").classList.add("hidden");
+        document.getElementById("landSignInBtn").className = "py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition";
+        document.getElementById("landSignUpBtn").className = "py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+      });
+      document.getElementById("landSignUpBtn").addEventListener("click", () => {
+        document.getElementById("landSignInForm").classList.add("hidden");
+        document.getElementById("landSignUpHint").classList.remove("hidden");
+        document.getElementById("landSignUpBtn").className = "py-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition";
+        document.getElementById("landSignInBtn").className = "py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
+      });
+      document.getElementById("openFullRegBtn").addEventListener("click", () => {
+        vendorAccount.signedIn = true;
+        vendorAccount.isRegistering = true;
+        updatePortalAuthGate();
+        switchTab("profile");
+      });
+      document.getElementById("landLoginSubmitBtn").addEventListener("click", async () => {
+        const email = document.getElementById("landLoginEmail").value.trim();
+        const pass = document.getElementById("landLoginPass").value;
+        if (!fbAuth || !email || !pass) { showToast("Enter vendor email and password."); return; }
+        try {
+          const cred = await fbAuth.signInWithEmailAndPassword(email, pass);
+          const vDoc = fbDb ? await fbDb.collection("vendors").doc(cred.user.uid).get() : null;
+          const d = vDoc && vDoc.exists ? vDoc.data() : {};
+          vendorAccount.signedIn = true;
+          vendorAccount.isRegistering = false;
+          vendorAccount.uid = cred.user.uid;
+          vendorAccount.email = cred.user.email || email;
+          vendorAccount.bizName = d.bizName || vendorAccount.bizName;
+          vendorAccount.phone = d.phone || vendorAccount.phone;
+          vendorAccount.bank = d.bank || vendorAccount.bank;
+          vendorAccount.verificationStatus = d.verificationStatus || d.status || "pending";
+          document.getElementById("vProfileBtnLabel").textContent = vendorAccount.bizName;
+          if (vendorAccount.verificationStatus !== "verified") {
+            document.getElementById("landSignUpNotice").classList.remove("hidden");
+            showToast("Account is still pending Admin verification.");
+          } else {
+            switchTab("bookings");
+            showToast("Welcome back! Taking you to Vendor Home.");
+          }
+          updateVerificationUI();
+        } catch (err) {
+          showToast("Sign In Error: " + (err.message || "Check credentials."));
+        }
+      });
+      document.getElementById("landGoogleBtn").addEventListener("click", () => document.getElementById("vGoogleLoginBtn").click());
+
+      let activeModId = null;
+      document.getElementById("vendorListingsGrid").addEventListener("click", e => {
+        const modBtn = e.target.closest(".mod-open-btn");
+        if (!modBtn) return;
+        activeModId = modBtn.dataset.modId;
+        const l = vendorListings.find(x => x.id === activeModId);
+        if (!l) return;
+        document.getElementById("modTitleInput").value = l.title || "";
+        document.getElementById("modPriceInput").value = l.priceMvr || 0;
+        document.getElementById("modLocInput").value = l.location || "";
+        document.getElementById("modSummaryInput").value = l.summary || "";
+        document.getElementById("modifyListingModal").classList.remove("hidden");
+      });
+      document.getElementById("closeModBtn").addEventListener("click", () => document.getElementById("modifyListingModal").classList.add("hidden"));
+      document.getElementById("saveModBtn").addEventListener("click", () => {
+        const l = vendorListings.find(x => x.id === activeModId);
+        if (l) {
+          l.title = document.getElementById("modTitleInput").value.trim() || l.title;
+          l.priceMvr = Number(document.getElementById("modPriceInput").value) || l.priceMvr;
+          l.location = document.getElementById("modLocInput").value.trim() || l.location;
+          l.summary = document.getElementById("modSummaryInput").value.trim() || l.summary;
+          l.listingStatus = "pending";
+          if (fbDb) fbDb.collection("listings").doc(l.id).set({ title: l.title, priceMvr: l.priceMvr, location: l.location, summary: l.summary, listingStatus: "pending" }, { merge: true }).catch(() => {});
+          renderVendorListings();
+          showToast("Modification submitted! Waiting for Admin approval.");
+        }
+        document.getElementById("modifyListingModal").classList.add("hidden");
+      });
       renderCategoryFields();
       renderVendorListings();
       renderVendorBookings();
@@ -1153,7 +1335,10 @@
             }
           }, () => {});
         }
-        showToast("Vendor KYC & 360° Pin submitted to Admin Portal!");
+        vendorAccount.isRegistering = false;
+        document.getElementById("landSignUpNotice").classList.remove("hidden");
+        updatePortalAuthGate();
+        showToast("Signed up! Your profile is being verified by Explore Kaashidhoo Admin.");
       });
 
       document.getElementById("publishServiceBtn").addEventListener("click", () => {
@@ -1204,7 +1389,9 @@
           pano: SAMPLE_IMGS.pano,
           totalRooms: 8, availableRooms: 5, bookedRooms: 3,
           totalSeats: 24, bookedSeatsList: tempBookedSeats, seatConfig: tempSeatConfig,
-          schedule: [{ route: "Malé Jetty → Kaashidhoo", days: "Daily", dep: "08:30", arr: "09:45" }],
+          scheduleMonth: document.getElementById("trMonth") ? document.getElementById("trMonth").value : "2026-12",
+          googleSheetUrl: document.getElementById("trSheetUrl") ? document.getElementById("trSheetUrl").value.trim() : "",
+          schedule: [{ route: (document.getElementById("trRoute") ? document.getElementById("trRoute").value : "Malé Jetty ↔ Kaashidhoo"), days: "Full Month (" + (document.getElementById("trMonth") ? document.getElementById("trMonth").value : "2026-12") + ")", dep: (document.getElementById("trDep") ? document.getElementById("trDep").value : "08:30"), arr: (document.getElementById("trArr") ? document.getElementById("trArr").value : "15:00") }],
           bookedDates: tempBikeDates,
           pickupLocation: "Central Village Road",
           deliveryNote: "Free Island Delivery Available",
@@ -1362,6 +1549,7 @@
       document.getElementById("vLogoutBtn").addEventListener("click", async () => {
         if (fbAuth) { try { await fbAuth.signOut(); } catch (e) {} }
         vendorAccount.signedIn = false;
+        vendorAccount.isRegistering = false;
         vendorAccount.uid = "";
         vendorAccount.email = "";
         vendorAccount.verificationStatus = "pending";

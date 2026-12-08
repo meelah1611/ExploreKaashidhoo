@@ -131,13 +131,7 @@
       </div>
             <div id="vendorMenuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       <div id="vendorKycList" class="space-y-5"></div>
-      <div class="pt-4 border-t border-slate-200 space-y-3">
-        <div>
-          <h3 class="text-base font-extrabold text-slate-900">Published Vendor Listings</h3>
-          <p class="text-xs text-slate-500">Admin can remove individual listings or remove a vendor above (which removes all their listings).</p>
-        </div>
-        <div id="adminListingsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
-      </div>
+
     </section>
 
     <!-- TAB 3: LIVE BOOKINGS, CHATS & SLIPS -->
@@ -581,37 +575,6 @@
       updateKPIs();
     }
 
-    function renderAdminListings() {
-      const grid = document.getElementById("adminListingsGrid");
-      if (!adminListings.length) {
-        grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-500">No active listings.</div>`;
-        return;
-      }
-      grid.innerHTML = adminListings.map(l => {
-        const st = l.listingStatus || "approved";
-        const stBadge = st === "rejected" ? "bg-rose-100 text-rose-800" : st === "pending" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-800";
-        return `
-        <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 space-y-2.5 shadow-sm">
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5">
-                <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">${escapeHtml(l.category)}</span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${stBadge}">${st}</span>
-              </div>
-              <div class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(l.title)}</div>
-              <div class="text-xs text-slate-500">${escapeHtml(l.vendorName)} • ${(l.priceMvr || 0).toLocaleString()} MVR</div>
-            </div>
-          </div>
-          ${st === "rejected" && l.rejectionReason ? `<div class="text-[11px] bg-rose-50 border border-rose-200 text-rose-800 rounded-lg px-2.5 py-1"><strong>Reason:</strong> ${escapeHtml(l.rejectionReason)}</div>` : ""}
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-app-listing="${l.id}" class="app-listing-btn hud-btn px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Approve</button>
-            <button type="button" data-rej-listing="${l.id}" class="rej-listing-btn hud-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700 text-xs font-bold">Reject</button>
-            <button type="button" data-rem-listing="${l.id}" class="rem-listing-btn hud-btn px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold">Remove</button>
-          </div>
-        </div>`;
-      }).join("");
-    }
-
     function renderAdminBookings() {
       const f = document.getElementById("adminBkFilter").value;
       const filtered = platformBookings.filter(b => f === "All" || b.status === f);
@@ -705,7 +668,6 @@
     document.addEventListener("DOMContentLoaded", () => {
       renderCustomers();
       renderVendors();
-      renderAdminListings();
       renderAdminBookings();
 
       document.getElementById("seedFirestoreBtn").addEventListener("click", async () => {
@@ -740,8 +702,7 @@
               const rem = [];
               snap.forEach(d => rem.push({ id: d.id, vendorName: d.data().vendor || d.data().vendorName || "Vendor", ...d.data() }));
               adminListings = rem;
-              renderAdminListings();
-            }
+                    }
           }, () => {});
           fbDb.collection("vendors").onSnapshot(snap => {
             if (!snap.empty || isSeeded) {
@@ -903,8 +864,7 @@
               fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {});
             }
             renderVendors();
-            renderAdminListings();
-            renderCommissionLedger();
+                  renderCommissionLedger();
             showToast(v.bizName + " and their listings were removed.");
           });
           return;
@@ -1015,7 +975,7 @@
         activeAldListing.listingStatus = "approved"; activeAldListing.rejectionReason = "";
         if (fbDb) fbDb.collection("listings").doc(activeAldListing.id).set({ listingStatus: "approved", rejectionReason: "" }, { merge: true }).catch(() => {});
         document.getElementById("adminListingDetModal").classList.add("hidden");
-        renderVendors(); renderAdminListings();
+        renderVendors();
         showToast(`Listing "${activeAldListing.title}" approved & live!`);
       });
       document.getElementById("aldRejectBtn").addEventListener("click", () => {
@@ -1025,7 +985,7 @@
         openRejectModal("Reject Listing: " + target.title, reason => {
           target.listingStatus = "rejected"; target.rejectionReason = reason;
           if (fbDb) fbDb.collection("listings").doc(target.id).set({ listingStatus: "rejected", rejectionReason: reason }, { merge: true }).catch(() => {});
-          renderVendors(); renderAdminListings();
+          renderVendors();
           showToast(`Listing "${target.title}" rejected.`);
         });
       });
@@ -1043,7 +1003,7 @@
           if (l) {
             l.listingStatus = "approved"; l.rejectionReason = "";
             if (fbDb) fbDb.collection("listings").doc(l.id).set({ listingStatus: "approved", rejectionReason: "" }, { merge: true }).catch(() => {});
-            renderVendors(); renderAdminListings(); showToast(`Listing "${l.title}" approved!`);
+            renderVendors(); showToast(`Listing "${l.title}" approved!`);
           }
           return;
         }
@@ -1053,7 +1013,7 @@
           if (l) openRejectModal("Reject Listing: " + l.title, reason => {
             l.listingStatus = "rejected"; l.rejectionReason = reason;
             if (fbDb) fbDb.collection("listings").doc(l.id).set({ listingStatus: "rejected", rejectionReason: reason }, { merge: true }).catch(() => {});
-            renderVendors(); renderAdminListings(); showToast(`Listing "${l.title}" rejected.`);
+            renderVendors(); showToast(`Listing "${l.title}" rejected.`);
           });
           return;
         }
@@ -1063,82 +1023,10 @@
           if (l) openConfirmRemove("Remove Listing?", `Remove "${l.title}"?`, () => {
             adminListings = adminListings.filter(x => x.id !== l.id);
             if (fbDb) fbDb.collection("listings").doc(l.id).delete().catch(() => {});
-            renderVendors(); renderAdminListings(); showToast(`Listing "${l.title}" removed.`);
+            renderVendors(); showToast(`Listing "${l.title}" removed.`);
           });
           return;
         }
-      });
-
-      document.getElementById("adminListingsGrid").addEventListener("click", e => {
-        const appBtn = e.target.closest(".app-listing-btn");
-        if (appBtn) {
-          const l = adminListings.find(x => x.id === appBtn.dataset.appListing);
-          if (l) {
-            l.listingStatus = "approved";
-            l.rejectionReason = "";
-            if (fbDb) fbDb.collection("listings").doc(l.id).set({ listingStatus: "approved", rejectionReason: "" }, { merge: true }).catch(() => {});
-            renderAdminListings();
-            showToast(`Listing "${l.title}" approved & live!`);
-          }
-          return;
-        }
-        const rejBtn = e.target.closest(".rej-listing-btn");
-        if (rejBtn) {
-          const l = adminListings.find(x => x.id === rejBtn.dataset.rejListing);
-          if (l) openRejectModal("Reject Listing: " + l.title, reason => {
-            l.listingStatus = "rejected";
-            l.rejectionReason = reason;
-            if (fbDb) fbDb.collection("listings").doc(l.id).set({ listingStatus: "rejected", rejectionReason: reason }, { merge: true }).catch(() => {});
-            renderAdminListings();
-            showToast(`Listing "${l.title}" rejected with feedback.`);
-          });
-          return;
-        }
-        const btn = e.target.closest(".rem-listing-btn");
-        if (!btn) return;
-        const l = adminListings.find(x => x.id === btn.dataset.remListing);
-        if (l) openConfirmRemove("Remove Listing?", `Remove "${l.title}" by ${l.vendorName} from the customer booking site?`, () => {
-          adminListings = adminListings.filter(x => x.id !== l.id);
-          if (fbDb) {
-            fbDb.collection("listings").doc(l.id).delete().catch(() => {});
-            fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {});
-          }
-          renderAdminListings();
-          showToast(`Listing "${l.title}" removed.`);
-        });
-      });
-
-      document.addEventListener("click", e => {
-        const thumb = e.target.closest(".kv-thumb");
-        const btn = e.target.closest(".kv-open-btn");
-        if (!thumb && !btn) return;
-        const el = thumb || btn;
-        document.getElementById("kvTitle").textContent = el.dataset.kvTitle || "KYC Document";
-        document.getElementById("kvImg").src = thumb ? thumb.src : el.dataset.kvSrc;
-        document.getElementById("kycViewerModal").classList.remove("hidden");
-      });
-      document.getElementById("closeKvBtn").addEventListener("click", () => document.getElementById("kycViewerModal").classList.add("hidden"));
-
-      let pendingRejectCb = null;
-      function openRejectModal(title, onSubmit) {
-        document.getElementById("rrTitle").textContent = title;
-        document.getElementById("rrInput").value = "";
-        pendingRejectCb = onSubmit;
-        document.getElementById("rejectReasonModal").classList.remove("hidden");
-      }
-      document.getElementById("rrQuickChips").addEventListener("click", e => {
-        const chip = e.target.closest(".rr-chip");
-        if (!chip) return;
-        const inp = document.getElementById("rrInput");
-        inp.value = inp.value ? (inp.value + "; " + chip.textContent) : chip.textContent;
-      });
-      document.getElementById("rrCloseBtn").addEventListener("click", () => document.getElementById("rejectReasonModal").classList.add("hidden"));
-      document.getElementById("rrCancelBtn").addEventListener("click", () => document.getElementById("rejectReasonModal").classList.add("hidden"));
-      document.getElementById("rrSubmitBtn").addEventListener("click", () => {
-        const reason = document.getElementById("rrInput").value.trim() || "Please re-upload a clearer ID and live selfie.";
-        if (pendingRejectCb) pendingRejectCb(reason);
-        pendingRejectCb = null;
-        document.getElementById("rejectReasonModal").classList.add("hidden");
       });
 
       document.getElementById("closeAdminPanoBtn").addEventListener("click", () => {
