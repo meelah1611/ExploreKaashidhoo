@@ -422,7 +422,7 @@
     function renderCustomers() {
       const list = document.getElementById("customerKycList");
       list.innerHTML = customers.map(c => {
-        const pill = c.status === "verified" ? "bg-emerald-100 text-emerald-800" : c.status === "rejected" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800";
+        const pill = c.status === "verified" ? "bg-emerald-100 text-emerald-800" : (c.status === "rejected" || c.status === "revoked") ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800";
         return `
           <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm space-y-3">
             <div class="flex items-start justify-between gap-2">
@@ -448,9 +448,11 @@
               </div>
             </div>
             ${c.status === "rejected" && c.rejectionReason ? `<div class="text-[11px] bg-rose-50 border border-rose-200 text-rose-800 rounded-lg px-2.5 py-1.5"><strong>Reason:</strong> ${escapeHtml(c.rejectionReason)}</div>` : ""}
-            <div class="flex gap-2">
-              <button type="button" data-cust-approve="${c.id}" class="cust-app-btn hud-btn flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Approve KYC</button>
-              <button type="button" data-cust-reject="${c.id}" class="cust-rej-btn hud-btn px-4 py-2 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-700 text-xs font-bold">Reject</button>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-cust-approve="${escapeHtml(c.id)}" class="cust-app-btn hud-btn flex-1 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Approve KYC</button>
+              <button type="button" data-cust-reject="${escapeHtml(c.id)}" class="cust-rej-btn hud-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-amber-50 hover:text-amber-700 text-slate-700 text-xs font-bold">Reject</button>
+              <button type="button" data-cust-revoke="${escapeHtml(c.id)}" class="cust-rev-btn hud-btn px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-500 hover:text-white text-amber-800 text-xs font-bold">Revoke</button>
+              <button type="button" data-cust-remove="${escapeHtml(c.id)}" class="cust-rem-btn hud-btn px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold">Remove</button>
             </div>
           </div>
         `;
@@ -837,6 +839,30 @@
             renderCustomers();
             showToast(c.name + " rejected with feedback.");
           });
+          return;
+        }
+        const rev = e.target.closest(".cust-rev-btn");
+        if (rev) {
+          const c = customers.find(x => x.id === rev.dataset.custRevoke);
+          if (c) openRejectModal("Revoke Customer Access: " + c.name, reason => {
+            c.status = "revoked";
+            c.rejectionReason = reason || "Account access revoked by Admin.";
+            if (fbDb) { fbDb.collection("users").doc(c.id).set({ status: "revoked", verificationStatus: "revoked", rejectionReason: c.rejectionReason }, { merge: true }).catch(() => {}); }
+            renderCustomers();
+            showToast(c.name + " access revoked.");
+          });
+          return;
+        }
+        const rem = e.target.closest(".cust-rem-btn");
+        if (rem) {
+          const c = customers.find(x => x.id === rem.dataset.custRemove);
+          if (c) openConfirmRemove("Remove Customer?", `Permanently remove "${c.name}" from Explore Kaashidhoo?`, () => {
+            customers = customers.filter(x => x.id !== c.id);
+            if (fbDb) { fbDb.collection("users").doc(c.id).delete().catch(() => {}); fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {}); }
+            renderCustomers();
+            showToast(c.name + " removed.");
+          });
+          return;
         }
       });
 

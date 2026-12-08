@@ -854,9 +854,9 @@
         sub.textContent = "Complete customer KYC (SMS OTP, ID/Passport & Live Selfie) to unlock booking requests.";
         btn.textContent = "Verify Account";
         iconWrap.className = "w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0";
-      } else if (userAccount.verificationStatus === "rejected") {
+      } else if (userAccount.verificationStatus === "rejected" || userAccount.verificationStatus === "revoked") {
         navLabel.textContent = userAccount.name.split(" ")[0] + " (Action Needed)";
-        title.textContent = "Registration Rejected — Please Correct";
+        title.textContent = userAccount.verificationStatus === "revoked" ? "Account Access Revoked" : "Registration Rejected — Please Correct";
         sub.textContent = userAccount.rejectionReason || "Please re-upload a clearer ID/Passport and live selfie.";
         btn.textContent = "Fix & Resubmit";
         iconWrap.className = "w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0";
@@ -1234,7 +1234,7 @@
           pill.textContent = "Verified";
           pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700";
           rejAlert.classList.add("hidden");
-        } else if (userAccount.verificationStatus === "rejected") {
+        } else if (userAccount.verificationStatus === "rejected" || userAccount.verificationStatus === "revoked") {
           pill.textContent = "Rejected — Needs Fix";
           pill.className = "px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-700";
           document.getElementById("accRejectMsg").textContent = userAccount.rejectionReason || "Please re-upload a clearer ID and selfie.";
@@ -1723,7 +1723,7 @@
                 saveState();
                 updateAuthUI();
                 if (newStatus === "verified") showToast("Your account was verified by Admin! Booking is unlocked.");
-                if (newStatus === "rejected") showToast("KYC rejected: " + (d.rejectionReason || "Check your account for details."));
+                if (newStatus === "rejected" || newStatus === "revoked") showToast((newStatus === "revoked" ? "Account revoked: " : "KYC rejected: ") + (d.rejectionReason || "Check your account for details."));
               }
             }
           }, () => {});
@@ -2164,7 +2164,7 @@
                 saveState();
                 updateAuthUI();
                 if (newStatus === "verified") showToast("Your account was verified by Admin! Booking is unlocked.");
-                if (newStatus === "rejected") showToast("KYC rejected: " + (d.rejectionReason || "Check your account for details."));
+                if (newStatus === "rejected" || newStatus === "revoked") showToast((newStatus === "revoked" ? "Account revoked: " : "KYC rejected: ") + (d.rejectionReason || "Check your account for details."));
               }
             }
           }, () => {});
