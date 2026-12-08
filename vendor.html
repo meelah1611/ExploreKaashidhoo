@@ -606,6 +606,7 @@
     let tempPanoFileUrl = SAMPLE_IMGS.pano;
     let tempPrimaryPhotoUrl = "";
     let tempRoomPhotoUrl = "";
+    let tempGhAreas = { exterior: "", lobby: "", room: "", bathroom: "" };
     let tempBikeVideoUrl = "";
 
     function escapeHtml(val) {
@@ -1248,7 +1249,7 @@
 
       document.getElementById("pubCategory").addEventListener("change", renderCategoryFields);
 
-      document.getElementById("pubGalleryUpload").addEventListener("change", e => {
+      document.getElementById("pubGalleryUpload").addEventListener("change", async e => {
         const files = Array.from(e.target.files || []);
         if (!files.length) return;
         const remaining = 10 - tempGalleryPhotos.length;
@@ -1256,9 +1257,10 @@
           showToast("Maximum 10 photos allowed per listing.");
           return;
         }
-        files.slice(0, remaining).forEach(f => {
-          tempGalleryPhotos.push({ name: f.name, url: URL.createObjectURL(f) });
-        });
+        for (const f of files.slice(0, remaining)) {
+          const dataUrl = await compressImageToDataUrl(f, 440, 0.55);
+          if (dataUrl) tempGalleryPhotos.push({ name: f.name, url: dataUrl });
+        }
         if (files.length > remaining) showToast("Added up to the 10-photo limit.");
         document.getElementById("galleryCountLabel").textContent = `${tempGalleryPhotos.length} / 10 photos uploaded`;
         document.getElementById("pubGalleryThumbs").innerHTML = tempGalleryPhotos.map((p, idx) => `
@@ -1268,7 +1270,15 @@
         `).join("");
       });
 
-      document.getElementById("catFieldsContainer").addEventListener("change", e => {
+      document.getElementById("catFieldsContainer").addEventListener("change", async e => {
+        const f = e.target.files && e.target.files[0];
+        if (f && f.type.startsWith("image/")) {
+          const dUrl = await compressImageToDataUrl(f, 440, 0.55);
+          if (e.target.id === "ghExteriorPhoto") tempGhAreas.exterior = dUrl;
+          if (e.target.id === "ghLobbyPhoto") tempGhAreas.lobby = dUrl;
+          if (e.target.id === "ghRoomPhoto") tempGhAreas.room = dUrl;
+          if (e.target.id === "ghBathroomPhoto") tempGhAreas.bathroom = dUrl;
+        }
         if (e.target.id === "trRowsCfg") {
           tempSeatConfig.rows = Math.max(2, Math.min(12, Number(e.target.value) || 6));
           renderCategoryFields();
@@ -1343,10 +1353,10 @@
         }
       });
 
-      document.getElementById("pub360Upload").addEventListener("change", e => {
+      document.getElementById("pub360Upload").addEventListener("change", async e => {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
-        tempPanoFileUrl = URL.createObjectURL(f);
+        tempPanoFileUrl = await compressImageToDataUrl(f, 640, 0.6) || SAMPLE_IMGS.pano;
         document.getElementById("pub360Status").textContent = "✓ 360° Eye-View uploaded: " + f.name;
       });
 
@@ -1456,11 +1466,18 @@
           fallbackImg = SAMPLE_IMGS.excursion;
         }
 
+        const uploadedPhotos = tempGalleryPhotos.map(p => p.url);
+        const primaryImg = tempGhAreas.exterior || uploadedPhotos[0] || fallbackImg;
+        const ghBioVal = document.getElementById("ghBio") ? document.getElementById("ghBio").value.trim() : "";
+        const exBioVal = document.getElementById("exBio") ? document.getElementById("exBio").value.trim() : "";
+        const realBio = ghBioVal || exBioVal || summary;
+        const exServicesVal = document.getElementById("exServices") ? document.getElementById("exServices").value.split(",").map(s => s.trim()).filter(Boolean) : ["Snorkel Gear", "Guide"];
+
         const newListingObj = {
           id: "svc-" + Date.now(),
           vendorId: vendorAccount.uid || ("ven-" + (vendorAccount.phone || "1").replace(/[^0-9]/g, "")),
-          vendor: vendorAccount.bizName,
-          vendorName: vendorAccount.bizName,
+          vendor: vendorAccount.bizName || "Vendor",
+          vendorName: vendorAccount.bizName || "Vendor",
           category: cat,
           title,
           priceMvr,
@@ -1469,19 +1486,30 @@
           rating: "5.0",
           location,
           summary,
-          desc: summary,
-          img: fallbackImg,
-          pano: SAMPLE_IMGS.pano,
-          totalRooms: 8, availableRooms: 5, bookedRooms: 3,
-          totalSeats: 24, bookedSeatsList: tempBookedSeats, seatConfig: tempSeatConfig,
+          desc: realBio,
+          img: primaryImg,
+          photos: uploadedPhotos.length ? uploadedPhotos : [primaryImg],
+          areaPhotos: {
+            exterior: tempGhAreas.exterior || primaryImg,
+            lobby: tempGhAreas.lobby || uploadedPhotos[1] || primaryImg,
+            room: tempGhAreas.room || uploadedPhotos[2] || primaryImg,
+            bathroom: tempGhAreas.bathroom || uploadedPhotos[3] || primaryImg
+          },
+          pano: tempPanoFileUrl || SAMPLE_IMGS.pano,
+          totalRooms: document.getElementById("ghTotalRooms") ? Number(document.getElementById("ghTotalRooms").value) || 8 : 8,
+          availableRooms: document.getElementById("ghAvailRooms") ? Number(document.getElementById("ghAvailRooms").value) || 5 : 5,
+          bookedRooms: document.getElementById("ghBookedRooms") ? Number(document.getElementById("ghBookedRooms").value) || 3 : 3,
+          totalSeats: tempSeatConfig.rows * (tempSeatConfig.leftCols + tempSeatConfig.rightCols),
+          bookedSeatsList: tempBookedSeats,
+          seatConfig: tempSeatConfig,
           scheduleMonth: document.getElementById("trMonth") ? document.getElementById("trMonth").value : "2026-12",
           googleSheetUrl: document.getElementById("trSheetUrl") ? document.getElementById("trSheetUrl").value.trim() : "",
           schedule: [{ route: (document.getElementById("trRoute") ? document.getElementById("trRoute").value : "Malé Jetty ↔ Kaashidhoo"), days: "Full Month (" + (document.getElementById("trMonth") ? document.getElementById("trMonth").value : "2026-12") + ")", dep: (document.getElementById("trDep") ? document.getElementById("trDep").value : "08:30"), arr: (document.getElementById("trArr") ? document.getElementById("trArr").value : "15:00") }],
           bookedDates: tempBikeDates,
-          pickupLocation: "Central Village Road",
-          deliveryNote: "Free Island Delivery Available",
-          services: ["Snorkel Gear", "Guide"],
-          bio: summary,
+          pickupLocation: document.getElementById("rnPickupLoc") ? document.getElementById("rnPickupLoc").value.trim() : "Central Village Road",
+          deliveryNote: document.getElementById("rnDeliveryMode") ? document.getElementById("rnDeliveryMode").value : "Free Island Delivery Available",
+          services: exServicesVal,
+          bio: realBio,
           listingStatus: "pending",
           rejectionReason: ""
         };
