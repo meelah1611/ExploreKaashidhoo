@@ -313,21 +313,21 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Business Name</label>
-            <input id="venBizName" type="text" value="Palm Haven Villa" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="venBizName" type="text" placeholder="Your Business Name" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Owner Full Name</label>
-            <input id="venOwnerName" type="text" value="Ibrahim Rasheed" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="venOwnerName" type="text" placeholder="Owner Full Name" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Mobile Number (+960)</label>
-            <input id="venPhone" type="tel" value="+960 778-4510" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="venPhone" type="tel" placeholder="+960 7XXXXXX" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">BML / MIB Account (for Slips)</label>
-            <input id="venBank" type="text" value="BML 7730-000123-456" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="venBank" type="text" placeholder="BML / MIB Account Number" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
 
@@ -358,11 +358,11 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Viber Alert Number</label>
-            <input id="venViber" type="tel" value="+960 778-4510" placeholder="Viber number for instant booking alerts" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="venViber" type="tel" placeholder="+960 7XXXXXX" placeholder="Viber number for instant booking alerts" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Alert Email</label>
-            <input id="venEmail" type="email" value="bookings@palmhaven.mv" placeholder="Email for slip & booking alerts" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="venEmail" type="email" placeholder="alerts@yourbusiness.mv" placeholder="Email for slip & booking alerts" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
         </div>
 
@@ -586,10 +586,10 @@
       signedIn: false,
       uid: "",
       email: "",
-      bizName: "Palm Haven Villa",
-      owner: "Ibrahim Rasheed",
-      phone: "+960 778-4510",
-      bank: "BML 7730-000123-456",
+      bizName: "",
+      owner: "",
+      phone: "",
+      bank: "",
       coords: [4.9575, 73.4655],
       panoUrl: SAMPLE_IMGS.pano,
       verificationStatus: "pending" // pending | verified
@@ -1151,9 +1151,10 @@
           vendorAccount.isRegistering = false;
           vendorAccount.uid = cred.user.uid;
           vendorAccount.email = cred.user.email || email;
-          vendorAccount.bizName = d.bizName || vendorAccount.bizName;
-          vendorAccount.phone = d.phone || vendorAccount.phone;
-          vendorAccount.bank = d.bank || vendorAccount.bank;
+          vendorAccount.bizName = d.bizName || cred.user.displayName || "My Business";
+          vendorAccount.owner = d.owner || cred.user.displayName || "—";
+          vendorAccount.phone = d.phone || "—";
+          vendorAccount.bank = d.bank || "—";
           vendorAccount.verificationStatus = d.verificationStatus || d.status || "pending";
           document.getElementById("vProfileBtnLabel").textContent = vendorAccount.bizName;
           if (vendorAccount.verificationStatus !== "verified") {
@@ -1600,12 +1601,13 @@
           const vDoc = fbDb ? await fbDb.collection("vendors").doc(cred.user.uid).get() : null;
           if (vDoc && vDoc.exists) {
             const d = vDoc.data();
-            vendorAccount.bizName = d.bizName || vendorAccount.bizName;
+            vendorAccount.bizName = d.bizName || cred.user.displayName || "My Business";
+          vendorAccount.owner = d.owner || cred.user.displayName || "—";
             vendorAccount.signedIn = true;
             vendorAccount.uid = cred.user.uid;
             vendorAccount.email = cred.user.email || "";
-            vendorAccount.phone = d.phone || vendorAccount.phone;
-            vendorAccount.bank = d.bank || vendorAccount.bank;
+            vendorAccount.phone = d.phone || "—";
+            vendorAccount.bank = d.bank || "—";
             vendorAccount.verificationStatus = d.verificationStatus || d.status || "pending";
             document.getElementById("vProfileBtnLabel").textContent = vendorAccount.bizName;
           }
@@ -1621,11 +1623,11 @@
           document.getElementById("vTabSignInBtn").click();
           return;
         }
-        document.getElementById("vpBiz").textContent = vendorAccount.bizName;
-        document.getElementById("vpOwner").textContent = vendorAccount.owner;
+        document.getElementById("vpBiz").textContent = vendorAccount.bizName || "—";
+        document.getElementById("vpOwner").textContent = vendorAccount.owner || "—";
         document.getElementById("vpEmail").textContent = vendorAccount.email || "—";
-        document.getElementById("vpPhone").textContent = vendorAccount.phone;
-        document.getElementById("vpBank").textContent = vendorAccount.bank;
+        document.getElementById("vpPhone").textContent = vendorAccount.phone || "—";
+        document.getElementById("vpBank").textContent = vendorAccount.bank || "—";
         document.getElementById("vpStatus").textContent = vendorAccount.verificationStatus === "verified" ? "Verified ✓" : "Pending Admin Approval";
         document.getElementById("vProfileModal").classList.remove("hidden");
       });
@@ -1652,12 +1654,13 @@
           const vDoc = fbDb ? await fbDb.collection("vendors").doc(cred.user.uid).get() : null;
           if (vDoc && vDoc.exists) {
             const d = vDoc.data();
-            vendorAccount.bizName = d.bizName || vendorAccount.bizName;
+            vendorAccount.bizName = d.bizName || cred.user.displayName || "My Business";
+          vendorAccount.owner = d.owner || cred.user.displayName || "—";
             vendorAccount.signedIn = true;
             vendorAccount.uid = cred.user.uid;
             vendorAccount.email = cred.user.email || "";
-            vendorAccount.phone = d.phone || vendorAccount.phone;
-            vendorAccount.bank = d.bank || vendorAccount.bank;
+            vendorAccount.phone = d.phone || "—";
+            vendorAccount.bank = d.bank || "—";
             vendorAccount.verificationStatus = d.verificationStatus || d.status || "pending";
             document.getElementById("vProfileBtnLabel").textContent = vendorAccount.bizName;
           }
