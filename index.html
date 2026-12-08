@@ -503,7 +503,7 @@
       <div id="bkListingInfo" class="text-xs text-slate-600 mb-4"></div>
 
       <div class="space-y-3">
-        <div class="grid grid-cols-2 gap-3">
+        <div id="bkSingleDateWrap" class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Date</label>
             <input id="bkDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
@@ -511,6 +511,22 @@
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Guests / Units</label>
             <input id="bkQty" type="number" min="1" value="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div id="bkStayDatesWrap" class="hidden space-y-3 p-3 rounded-xl bg-teal-50/70 border border-teal-200">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Check-In Date</label>
+              <input id="bkCheckIn" type="date" value="2026-12-15" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Check-Out Date</label>
+              <input id="bkCheckOut" type="date" value="2026-12-17" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs font-bold text-teal-950">
+            <span id="bkNightsLabel">2 Night(s) • 1 Room(s)</span>
+            <span id="bkTotalCalc" class="text-sm font-extrabold text-teal-700">2,300 MVR</span>
           </div>
         </div>
         <div>
@@ -549,6 +565,20 @@
         </button>
       </div>
       <div id="myBookingsList" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Customer Auto Invoice & Room Bill / Boat Ticket Modal -->
+  <div id="custDocModal" class="fixed inset-0 z-[105] hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="modal-panel bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <h3 id="cdmTitle" class="font-bold text-sm">Booking Document</h3>
+        <button id="cdmCloseBtn" type="button" class="p-1.5 rounded-lg bg-slate-800 text-slate-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="cdmBody" class="p-5 space-y-3 text-xs"></div>
+      <div class="px-5 pb-5">
+        <button type="button" onclick="window.print()" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Print / Save PDF</button>
+      </div>
     </div>
   </div>
 
@@ -694,9 +724,12 @@
           "data:image/jpeg;base64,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"
         ],
         schedule: [
-          { route: "Malé Jetty → Kaashidhoo", days: "Daily (Sun–Thu, Sat)", dep: "08:30", arr: "09:45" },
-          { route: "Kaashidhoo → Malé Jetty", days: "Daily (Sun–Thu, Sat)", dep: "15:00", arr: "16:15" },
-          { route: "Malé Jetty → Kaashidhoo", days: "Friday", dep: "14:30", arr: "15:45" }
+          { date: "2026-12-10", route: "Malé Jetty → Kaashidhoo", days: "Thu", dep: "08:30", arr: "09:45" },
+          { date: "2026-12-10", route: "Kaashidhoo → Malé Jetty", days: "Thu", dep: "15:00", arr: "16:15" },
+          { date: "2026-12-11", route: "Malé Jetty → Kaashidhoo", days: "Fri", dep: "14:30", arr: "15:45" },
+          { date: "2026-12-12", route: "Malé Jetty → Kaashidhoo", days: "Sat", dep: "08:30", arr: "09:45" },
+          { date: "2026-12-12", route: "Kaashidhoo → Malé Jetty", days: "Sat", dep: "15:00", arr: "16:15" },
+          { date: "2026-12-14", route: "Malé Jetty → Kaashidhoo", days: "Mon", dep: "08:30", arr: "09:45" }
         ]
       },
       {
@@ -1231,10 +1264,14 @@
       document.getElementById("bkListingInfo").textContent = `${item.vendor} • ${formatPrice(item.priceMvr)} per ${item.unit}`;
       document.getElementById("bkDate").value = "2026-12-15";
       const pickupWrap = document.getElementById("bkRentalPickupWrap");
-      if (item.category === "Rentals") {
-        pickupWrap.classList.remove("hidden");
+      pickupWrap.classList.toggle("hidden", item.category !== "Rentals");
+
+      const stayWrap = document.getElementById("bkStayDatesWrap");
+      if (item.category === "Guesthouses") {
+        stayWrap.classList.remove("hidden");
+        recalcBookingStayTotal();
       } else {
-        pickupWrap.classList.add("hidden");
+        stayWrap.classList.add("hidden");
       }
       document.getElementById("bookingModal").classList.remove("hidden");
     }
@@ -1242,30 +1279,71 @@
     // My Bookings & Live Chat + Stage 2 Signature
     function renderMyBookings() {
       const list = document.getElementById("myBookingsList");
-      if (bookings.length === 0) {
+      const myList = userAccount.signedIn
+        ? bookings.filter(b => !b.customerUid || b.customerUid === userAccount.uid || (userAccount.phone && b.customerPhone === userAccount.phone))
+        : [];
+      if (myList.length === 0) {
         list.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">No bookings yet. Browse listings and tap Book Now.</div>`;
         return;
       }
 
-      list.innerHTML = bookings.map(b => {
+      list.innerHTML = myList.map(b => {
+        const isRejectedOrCancelled = b.status === "Rejected" || b.status === "Cancelled";
         const badgeColor =
           b.status === "Stage 2 Confirmed" ? "bg-emerald-100 text-emerald-700" :
+          isRejectedOrCancelled ? "bg-rose-100 text-rose-700" :
           b.status === "Pending Vendor" ? "bg-amber-100 text-amber-700" :
           "bg-blue-100 text-blue-700";
 
-        const chatHtml = b.status === "Pending Vendor"
-          ? `<div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
-               <span class="text-xs text-amber-800 font-medium">Waiting for vendor approval before live chat opens.</span>
-               <button type="button" data-sim-approve="${escapeHtml(b.id)}" class="sim-approve-btn px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold shrink-0">Simulate Vendor Approval</button>
+        const chatHtml = isRejectedOrCancelled
+          ? `<div class="mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-1">
+               <div class="font-bold text-rose-700">Booking ${escapeHtml(b.status)} by Vendor</div>
+               <div><strong>Reason:</strong> ${escapeHtml(b.rejectionReason || "No reason provided.")}</div>
+             </div>`
+          : b.status === "Alternative Proposed"
+          ? `<div class="mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-2">
+               <div class="font-bold">Vendor Proposed Alternative Date: <span class="text-teal-800">${escapeHtml(b.altDate || "")}</span></div>
+               ${b.altNote ? `<div>${escapeHtml(b.altNote)}</div>` : ""}
+               <div class="flex gap-2">
+                 <button type="button" data-accept-alt="${escapeHtml(b.id)}" class="accept-alt-btn px-3 py-1.5 rounded-lg bg-teal-600 text-white font-bold">Confirm Date &amp; Open Chat</button>
+                 <button type="button" data-cancel-bk="${escapeHtml(b.id)}" class="cancel-bk-btn px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 font-bold">Decline</button>
+               </div>
+             </div>`
+          : b.status === "Pending Vendor"
+          ? `<div class="mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 font-medium">
+               Waiting for vendor to confirm availability or suggest alternative dates.
              </div>`
           : `<div class="mt-3 border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2">
-               <div class="text-xs font-bold text-slate-700">Live Vendor Chat</div>
+               <div class="flex flex-wrap items-center justify-between gap-2">
+                 <div class="text-xs font-bold text-slate-700">Live Vendor Chat</div>
+                 <div class="flex flex-wrap gap-1">
+                   <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Food / Meals" class="offer-chip-btn px-2 py-0.5 rounded-full bg-white border border-teal-200 text-teal-800 text-[10px] font-bold">+ Food</button>
+                   <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Excursion" class="offer-chip-btn px-2 py-0.5 rounded-full bg-white border border-teal-200 text-teal-800 text-[10px] font-bold">+ Excursion</button>
+                   <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Scooter Rent" class="offer-chip-btn px-2 py-0.5 rounded-full bg-white border border-teal-200 text-teal-800 text-[10px] font-bold">+ Bike</button>
+                   <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Speedboat Tour" class="offer-chip-btn px-2 py-0.5 rounded-full bg-white border border-teal-200 text-teal-800 text-[10px] font-bold">+ Boat Tour</button>
+                 </div>
+               </div>
+               ${b.bill ? `
+                 <div class="p-3 rounded-xl bg-white border border-teal-300 space-y-1.5 text-xs">
+                   <div class="font-extrabold text-teal-900">Itemized Bill from Vendor</div>
+                   ${(b.bill.items || []).map(it => `<div class="flex justify-between text-[11px] text-slate-700"><span>${escapeHtml(it.label)}</span><strong>${formatPrice(it.priceMvr)}</strong></div>`).join("")}
+                   <div class="flex justify-between pt-1 border-t border-slate-100 font-extrabold text-teal-700"><span>Total Due</span><span>${formatPrice(b.bill.totalMvr)}</span></div>
+                 </div>
+               ` : ""}
+               ${b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed" ? `
+                 <div class="flex flex-wrap gap-2 pt-1">
+                   <button type="button" data-doc-type="invoice" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn px-3 py-1.5 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Auto Invoice</button>
+                   ${b.category === "Guesthouses" ? `<button type="button" data-doc-type="room" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn px-3 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-bold">Room Booking Bill</button>` : ""}
+                   ${b.category === "Transport" ? `<button type="button" data-doc-type="ticket" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold">Boat Ticket</button>` : ""}
+                 </div>
+               ` : ""}
                <div class="space-y-1.5 max-h-32 overflow-y-auto">
-                 ${b.messages.map(m => `
-                   <div class="text-xs px-3 py-1.5 rounded-lg max-w-[85%] ${m.from === "customer" ? "ml-auto bg-teal-600 text-white" : "bg-white border border-slate-200 text-slate-800"}">
-                     ${escapeHtml(m.text)}
+                 ${(b.messages || []).length ? (b.messages || []).map(m => `
+                   <div class="text-xs px-3 py-1.5 rounded-xl max-w-[85%] ${m.from === "customer" ? "ml-auto bg-teal-600 text-white" : "bg-white border border-slate-200 text-slate-800"}">
+                     <div class="text-[10px] opacity-75 font-semibold mb-0.5">${m.from === "customer" ? "You" : escapeHtml(b.vendor)}</div>
+                     <div>${escapeHtml(m.text)}</div>
                    </div>
-                 `).join("")}
+                 `).join("") : `<div class="text-[11px] text-slate-400 text-center py-2">No messages yet for ${escapeHtml(b.id)}.</div>`}
                </div>
                <div class="flex gap-2 pt-1">
                  <input type="text" data-chat-input="${escapeHtml(b.id)}" placeholder="Message vendor..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
@@ -1297,7 +1375,7 @@
                 ${b.extension ? `<div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-bold ${b.extension.status === "Approved" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}">+${b.extension.extraQty} ${b.category === "Guesthouses" ? "night(s)" : "day(s)"} Extension: ${b.extension.status} (${formatPrice(b.extension.extraCostMvr)})</div>` : ""}
               </div>
               <div class="flex items-center gap-1.5">
-                ${b.status !== "Stage 2 Confirmed" ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Expires in ${Math.floor((b.expiresMins || 120)/60)}h ${(b.expiresMins || 120)%60}m</span>` : ""}
+                ${b.status !== "Stage 2 Confirmed" && !isRejectedOrCancelled ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Expires in ${Math.floor((b.expiresMins || 120)/60)}h ${(b.expiresMins || 120)%60}m</span>` : ""}
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeColor}">${b.status}</span>
                 ${b.status !== "Stage 2 Confirmed" ? `<button type="button" data-cancel-bk="${escapeHtml(b.id)}" class="cancel-bk-btn px-2 py-0.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold">Cancel</button>` : ""}
                 ${(b.category === "Guesthouses" || b.category === "Rentals") && b.status !== "Pending Vendor" ? `<button type="button" data-extend-bk="${escapeHtml(b.id)}" class="extend-bk-btn px-2.5 py-0.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-700 text-[10px] font-bold">+ Extend</button>` : ""}
@@ -1366,6 +1444,27 @@
               <div class="text-[11px] font-semibold text-amber-700">Booked Rooms</div>
             </div>
           </div>
+          <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+            <div class="text-xs font-bold text-teal-950">Calculate Stay &amp; Payment</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Check-In</label>
+                <input id="ghDetCheckIn" type="date" value="2026-12-15" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Check-Out</label>
+                <input id="ghDetCheckOut" type="date" value="2026-12-17" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Rooms</label>
+                <input id="ghDetRooms" type="number" min="1" max="${item.availableRooms || 5}" value="1" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-1 text-xs font-bold text-teal-900">
+              <span id="ghDetNightsSummary">2 Night(s) × 1 Room(s)</span>
+              <span id="ghDetTotalPrice" class="text-sm font-extrabold text-teal-700">${formatPrice((item.priceMvr || 1150) * 2)}</span>
+            </div>
+          </div>
           <div>
             <div class="text-xs font-bold text-slate-800 mb-1">About this Guesthouse</div>
             <p class="text-sm text-slate-600 leading-relaxed">${item.bio}</p>
@@ -1396,19 +1495,22 @@
         const cfg = item.seatConfig || { rows: 6, leftCols: 2, rightCols: 2 };
         const letters = ["A", "B", "C", "D", "E", "F"];
         const totalCols = cfg.leftCols + cfg.rightCols;
-        const avail = item.totalSeats - item.bookedSeatsList.length;
+        const totalSeats = cfg.totalSeats || (cfg.rows * totalCols);
+        const bookedList = item.bookedSeatsList || [];
+        const avail = totalSeats - bookedList.length;
+
         let seatGridHtml = "";
         for (let r = 1; r <= cfg.rows; r++) {
           let leftHtml = "";
           for (let c = 0; c < cfg.leftCols; c++) {
             const code = r + letters[c];
-            const isBooked = item.bookedSeatsList.includes(code);
+            const isBooked = bookedList.includes(code);
             leftHtml += `<button type="button" ${isBooked ? "disabled" : ""} data-seat-code="${code}" class="seat-btn w-10 h-9 rounded-lg text-xs font-bold border transition ${isBooked ? "bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed" : "bg-white border-teal-500 text-teal-700 hover:bg-teal-50"}">${code}</button>`;
           }
           let rightHtml = "";
           for (let c = cfg.leftCols; c < totalCols; c++) {
             const code = r + letters[c];
-            const isBooked = item.bookedSeatsList.includes(code);
+            const isBooked = bookedList.includes(code);
             rightHtml += `<button type="button" ${isBooked ? "disabled" : ""} data-seat-code="${code}" class="seat-btn w-10 h-9 rounded-lg text-xs font-bold border transition ${isBooked ? "bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed" : "bg-white border-teal-500 text-teal-700 hover:bg-teal-50"}">${code}</button>`;
           }
           seatGridHtml += `
@@ -1422,9 +1524,31 @@
         }
 
         body.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+            <div class="text-xs font-bold text-teal-950">Find Available Schedule</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Travel Date</label>
+                <input id="trFilterDate" type="date" value="" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Trip (From → To)</label>
+                <select id="trFilterRoute" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white">
+                  <option value="All">All Routes</option>
+                  <option value="Malé Jetty → Kaashidhoo">Malé Jetty → Kaashidhoo</option>
+                  <option value="Kaashidhoo → Malé Jetty">Kaashidhoo → Malé Jetty</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Number of Seats</label>
+                <input id="trFilterSeats" type="number" min="1" max="${totalSeats}" value="1" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
+              </div>
+            </div>
+          </div>
+
           <div class="grid grid-cols-3 gap-3 text-center">
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <div class="text-lg font-extrabold text-slate-900">${item.totalSeats}</div>
+              <div class="text-lg font-extrabold text-slate-900">${totalSeats}</div>
               <div class="text-[11px] font-semibold text-slate-500">Total Seats</div>
             </div>
             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
@@ -1432,36 +1556,28 @@
               <div class="text-[11px] font-semibold text-emerald-700">Available Seats</div>
             </div>
             <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <div class="text-lg font-extrabold text-amber-700">${item.bookedSeatsList.length}</div>
+              <div class="text-lg font-extrabold text-amber-700">${bookedList.length}</div>
               <div class="text-[11px] font-semibold text-amber-700">Booked Seats</div>
             </div>
           </div>
 
           <div>
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div class="text-xs font-bold text-slate-800">Ferry Schedule ${item.scheduleMonth ? "(" + item.scheduleMonth + ")" : ""}</div>
+              <div class="text-xs font-bold text-slate-800">Available Schedule ${item.scheduleMonth ? "(" + item.scheduleMonth + ")" : ""}</div>
               ${item.googleSheetUrl ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">✓ Live Google Sheet Synced</span>` : ""}
             </div>
             <div class="rounded-xl border border-slate-200 overflow-hidden">
               <table class="w-full text-left text-xs">
                 <thead class="bg-slate-50 text-slate-600 font-bold">
                   <tr>
+                    <th class="px-3 py-2">Date</th>
                     <th class="px-3 py-2">Route</th>
-                    <th class="px-3 py-2">Days</th>
                     <th class="px-3 py-2">Departs</th>
                     <th class="px-3 py-2">Arrives</th>
+                    <th class="px-3 py-2">Action</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100">
-                  ${item.schedule.map(s => `
-                    <tr>
-                      <td class="px-3 py-2 font-semibold text-slate-800">${s.route}</td>
-                      <td class="px-3 py-2 text-slate-600">${s.days}</td>
-                      <td class="px-3 py-2 font-bold text-teal-700">${s.dep}</td>
-                      <td class="px-3 py-2 text-slate-600">${s.arr}</td>
-                    </tr>
-                  `).join("")}
-                </tbody>
+                <tbody id="trScheduleTbody" class="divide-y divide-slate-100"></tbody>
               </table>
             </div>
           </div>
@@ -1481,6 +1597,7 @@
             </div>
           </div>
         `;
+        setTimeout(() => renderFilteredTransportSchedule(), 0);
       } else if (item.category === "Rentals") {
         body.innerHTML = `
           <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1707,12 +1824,115 @@
         openMapModal(activeDetailsListing.id);
       });
 
+      let selectedTrTrip = null;
+      let selectedSeatsArr = [];
+      function calcNightsBetween(d1, d2) {
+        const t1 = new Date(d1).getTime();
+        const t2 = new Date(d2).getTime();
+        if (!t1 || !t2 || t2 <= t1) return 1;
+        return Math.max(1, Math.round((t2 - t1) / 86400000));
+      }
+      function recalcDetailsStayTotal() {
+        const ci = document.getElementById("ghDetCheckIn");
+        const co = document.getElementById("ghDetCheckOut");
+        const rm = document.getElementById("ghDetRooms");
+        if (!ci || !co || !activeDetailsListing) return;
+        const nights = calcNightsBetween(ci.value, co.value);
+        const rooms = Math.max(1, Number(rm ? rm.value : 1) || 1);
+        document.getElementById("ghDetNightsSummary").textContent = `${nights} Night(s) × ${rooms} Room(s)`;
+        document.getElementById("ghDetTotalPrice").textContent = formatPrice(nights * rooms * (activeDetailsListing.priceMvr || 0));
+      }
+      function recalcBookingStayTotal() {
+        const item = LISTINGS.find(l => l.id === selectedListingId);
+        if (!item || item.category !== "Guesthouses") return;
+        const ci = document.getElementById("bkCheckIn").value;
+        const co = document.getElementById("bkCheckOut").value;
+        const rooms = Math.max(1, Number(document.getElementById("bkQty").value) || 1);
+        const nights = calcNightsBetween(ci, co);
+        document.getElementById("bkNightsLabel").textContent = `${nights} Night(s) • ${rooms} Room(s)`;
+        document.getElementById("bkTotalCalc").textContent = formatPrice(nights * rooms * (item.priceMvr || 0));
+      }
+
+      document.getElementById("bkCheckIn").addEventListener("change", recalcBookingStayTotal);
+      document.getElementById("bkCheckOut").addEventListener("change", recalcBookingStayTotal);
+      document.getElementById("bkQty").addEventListener("input", recalcBookingStayTotal);
+
+      function renderFilteredTransportSchedule() {
+        const tbody = document.getElementById("trScheduleTbody");
+        if (!tbody || !activeDetailsListing) return;
+        const fDate = document.getElementById("trFilterDate").value;
+        const fRoute = document.getElementById("trFilterRoute").value;
+        const fSeats = Math.max(1, Number(document.getElementById("trFilterSeats").value) || 1);
+        const totalSeats = (activeDetailsListing.seatConfig ? activeDetailsListing.seatConfig.rows * (activeDetailsListing.seatConfig.leftCols + activeDetailsListing.seatConfig.rightCols) : (activeDetailsListing.totalSeats || 24));
+        const avail = totalSeats - (activeDetailsListing.bookedSeatsList || []).length;
+        const rows = (activeDetailsListing.schedule || []).filter(s => {
+          const matchD = !fDate || !s.date || s.date === fDate;
+          const matchR = fRoute === "All" || s.route === fRoute;
+          return matchD && matchR && avail >= fSeats;
+        });
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">No trips match that date/route/seat count.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map((s, idx) => `
+          <tr class="${selectedTrTrip && selectedTrTrip.dep === s.dep && selectedTrTrip.route === s.route && selectedTrTrip.date === s.date ? "bg-teal-50" : ""}">
+            <td class="px-3 py-2 text-slate-600">${s.date || s.days || "Daily"}</td>
+            <td class="px-3 py-2 font-semibold text-slate-800">${s.route}</td>
+            <td class="px-3 py-2 font-bold text-teal-700">${s.dep}</td>
+            <td class="px-3 py-2 text-slate-600">${s.arr}</td>
+            <td class="px-3 py-2"><button type="button" data-pick-trip="${idx}" class="pick-trip-btn px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold">Select</button></td>
+          </tr>
+        `).join("");
+      }
+
+      document.getElementById("detailsBody").addEventListener("input", e => {
+        if (["trFilterDate", "trFilterRoute", "trFilterSeats"].includes(e.target.id)) {
+          renderFilteredTransportSchedule();
+        }
+        if (["ghDetCheckIn", "ghDetCheckOut", "ghDetRooms"].includes(e.target.id)) {
+          recalcDetailsStayTotal();
+        }
+      });
+      document.getElementById("detailsBody").addEventListener("change", e => {
+        if (["trFilterDate", "trFilterRoute", "trFilterSeats"].includes(e.target.id)) {
+          renderFilteredTransportSchedule();
+        }
+        if (["ghDetCheckIn", "ghDetCheckOut", "ghDetRooms"].includes(e.target.id)) {
+          recalcDetailsStayTotal();
+        }
+      });
+      document.getElementById("detailsBody").addEventListener("click", e => {
+        const pickBtn = e.target.closest(".pick-trip-btn");
+        if (pickBtn && activeDetailsListing) {
+          const fDate = document.getElementById("trFilterDate").value;
+          const fRoute = document.getElementById("trFilterRoute").value;
+          const rows = (activeDetailsListing.schedule || []).filter(s => (!fDate || !s.date || s.date === fDate) && (fRoute === "All" || s.route === fRoute));
+          selectedTrTrip = rows[Number(pickBtn.dataset.pickTrip)] || null;
+          renderFilteredTransportSchedule();
+          if (selectedTrTrip) showToast(`Selected trip: ${selectedTrTrip.route} (${selectedTrTrip.dep})`);
+        }
+      });
+
       document.getElementById("detBookBtn").addEventListener("click", () => {
         if (!activeDetailsListing) return;
         document.getElementById("detailsModal").classList.add("hidden");
         openBookingModal(activeDetailsListing.id);
-        if (selectedSeat) {
-          document.getElementById("bkNotes").value = "Requested Speedboat Seat: " + selectedSeat;
+        const ghIn = document.getElementById("ghDetCheckIn");
+        const ghOut = document.getElementById("ghDetCheckOut");
+        const ghRooms = document.getElementById("ghDetRooms");
+        if (ghIn && ghOut) {
+          document.getElementById("bkCheckIn").value = ghIn.value;
+          document.getElementById("bkCheckOut").value = ghOut.value;
+          document.getElementById("bkQty").value = (ghRooms && ghRooms.value) || "1";
+          recalcBookingStayTotal();
+        }
+        const reqSeatsEl = document.getElementById("trFilterSeats");
+        if (reqSeatsEl) document.getElementById("bkQty").value = reqSeatsEl.value || "1";
+        if (selectedTrTrip && selectedTrTrip.date) document.getElementById("bkDate").value = selectedTrTrip.date;
+        const tripNote = selectedTrTrip ? `Trip: ${selectedTrTrip.route} at ${selectedTrTrip.dep}` : "";
+        const seatNote = selectedSeat ? `Seat: ${selectedSeat}` : "";
+        if (tripNote || seatNote) {
+          document.getElementById("bkNotes").value = [tripNote, seatNote].filter(Boolean).join(" • ");
         }
       });
 
@@ -2023,14 +2243,21 @@
         if (!item) return;
         const newBk = {
           id: "EK-" + Math.floor(1050 + Math.random() * 900),
+          customerUid: userAccount.uid || "",
+          customer: (userAccount.name || "Customer") + (userAccount.phone ? " (" + userAccount.phone + ")" : ""),
+          customerPhone: userAccount.phone || "",
           listingId: item.id,
           category: item.category,
           unitPriceMvr: item.priceMvr,
           extension: null,
           title: item.title,
           vendor: item.vendor,
-          date: document.getElementById("bkDate").value || "2026-12-15",
+          date: item.category === "Guesthouses" ? (document.getElementById("bkCheckIn").value || "2026-12-15") : (document.getElementById("bkDate").value || "2026-12-15"),
+          checkIn: item.category === "Guesthouses" ? document.getElementById("bkCheckIn").value : "",
+          checkOut: item.category === "Guesthouses" ? document.getElementById("bkCheckOut").value : "",
+          nights: item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1,
           qty: Number(document.getElementById("bkQty").value) || 1,
+          amountMvr: (item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1) * (Number(document.getElementById("bkQty").value) || 1) * (item.priceMvr || 0),
           payMethod: document.getElementById("bkPayMethod").value,
           status: "Pending Vendor",
           slipName: "",
@@ -2050,11 +2277,83 @@
         renderMyBookings();
         document.getElementById("myBookingsModal").classList.remove("hidden");
       });
+      function openCustomerFinalDoc(bkId, docType) {
+        const b = bookings.find(x => x.id === bkId);
+        if (!b) return;
+        const items = (b.bill && b.bill.items) ? b.bill.items : [{ label: b.title, priceMvr: b.amountMvr || b.unitPriceMvr || 0 }];
+        const total = (b.bill && b.bill.totalMvr) ? b.bill.totalMvr : (b.amountMvr || b.unitPriceMvr || 0);
+        if (docType === "ticket") {
+          document.getElementById("cdmTitle").textContent = "Speedboat Boarding Ticket";
+          document.getElementById("cdmBody").innerHTML = `
+            <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-teal-600 text-white space-y-2">
+              <div class="text-[10px] uppercase tracking-wider opacity-80">Explore Kaashidhoo • Official Boat Ticket</div>
+              <div class="text-lg font-extrabold">${escapeHtml(b.title)}</div>
+              <div class="text-xs">Passenger: <strong>${escapeHtml(userAccount.name || "Guest")}</strong></div>
+              <div class="flex justify-between pt-2 border-t border-white/20 text-xs">
+                <span>Date: <strong>${escapeHtml(b.date)}</strong></span>
+                <span>Seats: <strong>${b.qty}</strong></span>
+              </div>
+              <div class="pt-1 font-bold text-sm">Paid: ${formatPrice(total)} • ID: ${escapeHtml(b.id)}</div>
+            </div>`;
+        } else if (docType === "room") {
+          document.getElementById("cdmTitle").textContent = "Room Booking Bill";
+          document.getElementById("cdmBody").innerHTML = `
+            <div class="p-4 rounded-xl bg-teal-50 border border-teal-200 space-y-1.5">
+              <div class="font-extrabold text-sm text-teal-950">${escapeHtml(b.title)}</div>
+              <div><strong>Guest:</strong> ${escapeHtml(userAccount.name || "Guest")}</div>
+              <div><strong>Check-In:</strong> ${escapeHtml(b.checkIn || b.date)} • <strong>Check-Out:</strong> ${escapeHtml(b.checkOut || "—")} (${b.nights || 1} nights)</div>
+              <div><strong>Rooms:</strong> ${b.qty} • <strong>Booking ID:</strong> ${escapeHtml(b.id)}</div>
+            </div>
+            <div class="space-y-1">
+              ${items.map(i => `<div class="flex justify-between border-b border-slate-100 pb-1"><span>${escapeHtml(i.label)}</span><strong>${formatPrice(i.priceMvr)}</strong></div>`).join("")}
+              <div class="flex justify-between pt-1 text-sm font-extrabold text-teal-700"><span>Total Confirmed</span><span>${formatPrice(total)}</span></div>
+            </div>`;
+        } else {
+          document.getElementById("cdmTitle").textContent = "Auto Invoice " + (b.invoiceId || ("INV-" + b.id));
+          document.getElementById("cdmBody").innerHTML = `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+              <div><strong>Invoice #:</strong> ${escapeHtml(b.invoiceId || ("INV-" + b.id))}</div>
+              <div><strong>Vendor:</strong> ${escapeHtml(b.vendor)}</div>
+              <div><strong>Customer:</strong> ${escapeHtml(userAccount.name || "Customer")}</div>
+              <div><strong>Date:</strong> ${escapeHtml(b.date)} • <strong>Payment:</strong> ${escapeHtml(b.payMethod)}</div>
+            </div>
+            <div class="space-y-1">
+              ${items.map(i => `<div class="flex justify-between border-b border-slate-100 pb-1"><span>${escapeHtml(i.label)}</span><strong>${formatPrice(i.priceMvr)}</strong></div>`).join("")}
+              <div class="flex justify-between pt-1 text-sm font-extrabold text-teal-700"><span>Total Paid</span><span>${formatPrice(total)}</span></div>
+            </div>`;
+        }
+        document.getElementById("custDocModal").classList.remove("hidden");
+      }
+      document.getElementById("cdmCloseBtn").addEventListener("click", () => document.getElementById("custDocModal").classList.add("hidden"));
+
       document.getElementById("closeMyBookingsBtn").addEventListener("click", () => {
         document.getElementById("myBookingsModal").classList.add("hidden");
       });
 
       document.getElementById("myBookingsList").addEventListener("click", e => {
+        const altAcc = e.target.closest(".accept-alt-btn");
+        if (altAcc) {
+          const b = bookings.find(x => x.id === altAcc.dataset.acceptAlt);
+          if (b) {
+            b.date = b.altDate || b.date; b.status = "Chat Open";
+            b.messages.push({ from: "customer", text: "Confirmed alternative date: " + b.date });
+            if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
+            saveState(); renderMyBookings(); showToast("Date confirmed! Chat is now open.");
+          }
+          return;
+        }
+        const offBtn = e.target.closest(".offer-chip-btn");
+        if (offBtn) {
+          const b = bookings.find(x => x.id === offBtn.dataset.offerBk);
+          if (b) {
+            b.messages.push({ from: "customer", text: offBtn.dataset.offerTxt });
+            if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
+            saveState(); renderMyBookings();
+          }
+          return;
+        }
+        const docBtn = e.target.closest(".cust-doc-btn");
+        if (docBtn) { openCustomerFinalDoc(docBtn.dataset.docBk, docBtn.dataset.docType); return; }
         const extBtn = e.target.closest(".extend-bk-btn");
         if (extBtn) {
           openExtendModal(extBtn.dataset.extendBk);
