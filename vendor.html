@@ -289,9 +289,15 @@
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Business Registration / ID Upload</label>
-          <input id="venDocUpload" type="file" accept="image/*,.pdf" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:font-semibold" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Business Logo Upload</label>
+            <input id="venLogoUpload" type="file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Business Registration / ID Upload</label>
+            <input id="venDocUpload" type="file" accept="image/*,.pdf" class="w-full text-xs text-slate-600 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-100 file:font-semibold" />
+          </div>
         </div>
 
         <div>
@@ -483,6 +489,7 @@
     }
 
     let tempVenDocUrl = "";
+    let tempVenLogoUrl = "";
     function syncVendorBk(b) { if (fbDb && b) { fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {}); fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {}); } }
     function delVendorBk(id) { if (fbDb) { fbDb.collection("bookings").doc(id).delete().catch(() => {}); fbDb.collection("_meta").doc("seeded").set({ ok: true }, { merge: true }).catch(() => {}); } }
     function showToast(msg) {
@@ -1084,6 +1091,7 @@
         showToast("360° Eye-View updated!");
       });
 
+      document.getElementById("venLogoUpload").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; if (f && f.type.startsWith("image/")) tempVenLogoUrl = await compressImageToDataUrl(f, 240, 0.7); });
       document.getElementById("venDocUpload").addEventListener("change", async e => { const f = e.target.files && e.target.files[0]; if (f && f.type.startsWith("image/")) tempVenDocUrl = await compressImageToDataUrl(f, 520, 0.6); });
       document.getElementById("saveVendorKycBtn").addEventListener("click", async () => {
         const regEmail = document.getElementById("venRegEmail").value.trim();
@@ -1112,15 +1120,21 @@
         vendorAccount.uid = vId;
         updateVerificationUI();
         if (fbDb) {
+          const venViber = document.getElementById("venViber").value.trim();
+          const venAlertEmail = document.getElementById("venEmail").value.trim();
           fbDb.collection("vendors").doc(vId).set({
             id: vId,
             bizName: vendorAccount.bizName,
             owner: vendorAccount.owner,
+            email: vendorAccount.email || regEmail || venAlertEmail,
             phone: vendorAccount.phone,
             bank: vendorAccount.bank,
+            viber: venViber,
+            alertEmail: venAlertEmail,
             coords: vendorAccount.coords.join(", "),
             pano: SAMPLE_IMGS.pano,
             docImageDataUrl: tempVenDocUrl,
+            logoDataUrl: tempVenLogoUrl,
             status: "pending",
             verificationStatus: "pending",
             promoPhase: "free_launch",
@@ -1174,7 +1188,7 @@
 
         const newListingObj = {
           id: "svc-" + Date.now(),
-          vendorId: "ven-1",
+          vendorId: vendorAccount.uid || ("ven-" + (vendorAccount.phone || "1").replace(/[^0-9]/g, "")),
           vendor: vendorAccount.bizName,
           vendorName: vendorAccount.bizName,
           category: cat,
