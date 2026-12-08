@@ -416,6 +416,7 @@
         updateKPIs();
         return;
       }
+      try {
       if (!selectedAdminVendorId || !vendors.some(v => v.id === selectedAdminVendorId)) {
         selectedAdminVendorId = vendors[0].id;
       }
@@ -521,6 +522,9 @@
           </div>
         </div>
       `;
+      } catch (err) {
+        list.innerHTML = `<div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-xs text-rose-800">Error displaying vendor: ${escapeHtml(err.message || err)}</div>`;
+      }
       updateKPIs();
     }
 
@@ -620,6 +624,25 @@
       renderAdminBookings();
 
       document.getElementById("seedFirestoreBtn").addEventListener("click", async () => {
+        if (!fbDb) { showToast("Firebase not initialized."); return; }
+        try {
+          const [vSnap, uSnap, lSnap, bSnap] = await Promise.all([
+            fbDb.collection("vendors").get(),
+            fbDb.collection("users").get(),
+            fbDb.collection("listings").get(),
+            fbDb.collection("bookings").get()
+          ]);
+          vendors = []; vSnap.forEach(d => vendors.push({ ...d.data(), id: d.id }));
+          customers = []; uSnap.forEach(d => customers.push({ ...d.data(), id: d.id }));
+          adminListings = []; lSnap.forEach(d => adminListings.push({ vendorName: d.data().vendor || d.data().vendorName || "Vendor", ...d.data(), id: d.id }));
+          platformBookings = []; bSnap.forEach(d => platformBookings.push({ vendor: d.data().vendor || "Vendor", service: d.data().title || d.data().service || "Service", customer: d.data().customer || "Customer", amountMvr: d.data().unitPriceMvr ? (d.data().unitPriceMvr * (d.data().qty || 1)) : (d.data().amountMvr || 0), ...d.data(), id: d.id }));
+          renderCustomers(); renderVendors(); renderAdminBookings(); renderCommissionLedger();
+          showToast(`Loaded ${vendors.length} vendor(s), ${customers.length} customer(s), ${adminListings.length} listing(s).`);
+        } catch (err) {
+          showToast("Refresh failed: " + (err.message || "Check Firestore rules."));
+        }
+      });
+      if (false) document.getElementById("seedFirestoreBtn").addEventListener("click", async () => {
         if (!fbDb) { showToast("Firebase not initialized."); return; }
         try {
           const batch = fbDb.batch();
