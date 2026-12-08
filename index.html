@@ -2158,7 +2158,29 @@
         };
         bookings.unshift(newBk);
         saveState();
-        if (fbDb) { fbDb.collection("bookings").doc(newBk.id).set(newBk).catch(() => {}); }
+        if (fbDb) {
+          fbDb.collection("bookings").doc(newBk.id).set(newBk).catch(() => {});
+          // Queue automated Email & WhatsApp/Viber notification for Admin & Vendor
+          fbDb.collection("settings").doc("notifications").get().then(sDoc => {
+            const cfg = sDoc.exists ? sDoc.data() : {};
+            const payload = {
+              bookingId: newBk.id,
+              service: newBk.title,
+              vendorName: newBk.vendor,
+              customerName: userAccount.name || "Customer",
+              customerPhone: userAccount.phone || "",
+              date: newBk.date,
+              amountMvr: newBk.amountMvr || 0,
+              adminEmail: cfg.adminEmail || "",
+              adminPhone: cfg.adminPhone || "",
+              createdAt: Date.now()
+            };
+            fbDb.collection("notifications_queue").doc(newBk.id).set(payload).catch(() => {});
+            if (cfg.webhookUrl) {
+              fetch(cfg.webhookUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).catch(() => {});
+            }
+          }).catch(() => {});
+        }
         updateAuthUI();
         document.getElementById("bookingModal").classList.add("hidden");
         showToast("Booking request " + newBk.id + " sent to " + item.vendor + "!");
