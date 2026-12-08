@@ -1152,6 +1152,34 @@
       }
     }
 
+      function calcNightsBetween(d1, d2) {
+        const t1 = new Date(d1).getTime();
+        const t2 = new Date(d2).getTime();
+        if (!t1 || !t2 || t2 <= t1) return 1;
+        return Math.max(1, Math.round((t2 - t1) / 86400000));
+      }
+      function recalcDetailsStayTotal() {
+        const ci = document.getElementById("ghDetCheckIn");
+        const co = document.getElementById("ghDetCheckOut");
+        const rm = document.getElementById("ghDetRooms");
+        if (!ci || !co || !activeDetailsListing) return;
+        const nights = calcNightsBetween(ci.value, co.value);
+        const rooms = Math.max(1, Number(rm ? rm.value : 1) || 1);
+        document.getElementById("ghDetNightsSummary").textContent = `${nights} Night(s) × ${rooms} Room(s)`;
+        document.getElementById("ghDetTotalPrice").textContent = formatPrice(nights * rooms * (activeDetailsListing.priceMvr || 0));
+      }
+      function recalcBookingStayTotal() {
+        const item = LISTINGS.find(l => l.id === selectedListingId);
+        if (!item || item.category !== "Guesthouses") return;
+        const ci = document.getElementById("bkCheckIn").value;
+        const co = document.getElementById("bkCheckOut").value;
+        const rooms = Math.max(1, Number(document.getElementById("bkQty").value) || 1);
+        const nights = calcNightsBetween(ci, co);
+        document.getElementById("bkNightsLabel").textContent = `${nights} Night(s) • ${rooms} Room(s)`;
+        document.getElementById("bkTotalCalc").textContent = formatPrice(nights * rooms * (item.priceMvr || 0));
+      }
+
+
     // Booking Modal
     function openBookingModal(listingId) {
       if (!userAccount.signedIn || userAccount.verificationStatus !== "verified") {
@@ -1718,33 +1746,6 @@
 
       let selectedTrTrip = null;
       let selectedSeatsArr = [];
-      function calcNightsBetween(d1, d2) {
-        const t1 = new Date(d1).getTime();
-        const t2 = new Date(d2).getTime();
-        if (!t1 || !t2 || t2 <= t1) return 1;
-        return Math.max(1, Math.round((t2 - t1) / 86400000));
-      }
-      function recalcDetailsStayTotal() {
-        const ci = document.getElementById("ghDetCheckIn");
-        const co = document.getElementById("ghDetCheckOut");
-        const rm = document.getElementById("ghDetRooms");
-        if (!ci || !co || !activeDetailsListing) return;
-        const nights = calcNightsBetween(ci.value, co.value);
-        const rooms = Math.max(1, Number(rm ? rm.value : 1) || 1);
-        document.getElementById("ghDetNightsSummary").textContent = `${nights} Night(s) × ${rooms} Room(s)`;
-        document.getElementById("ghDetTotalPrice").textContent = formatPrice(nights * rooms * (activeDetailsListing.priceMvr || 0));
-      }
-      function recalcBookingStayTotal() {
-        const item = LISTINGS.find(l => l.id === selectedListingId);
-        if (!item || item.category !== "Guesthouses") return;
-        const ci = document.getElementById("bkCheckIn").value;
-        const co = document.getElementById("bkCheckOut").value;
-        const rooms = Math.max(1, Number(document.getElementById("bkQty").value) || 1);
-        const nights = calcNightsBetween(ci, co);
-        document.getElementById("bkNightsLabel").textContent = `${nights} Night(s) • ${rooms} Room(s)`;
-        document.getElementById("bkTotalCalc").textContent = formatPrice(nights * rooms * (item.priceMvr || 0));
-      }
-
       document.getElementById("bkCheckIn").addEventListener("change", recalcBookingStayTotal);
       document.getElementById("bkCheckOut").addEventListener("change", recalcBookingStayTotal);
       document.getElementById("bkQty").addEventListener("input", recalcBookingStayTotal);
