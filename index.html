@@ -536,6 +536,10 @@
             <option value="Bank Transfer">BML / MIB Bank Transfer (Upload Slip)</option>
           </select>
         </div>
+        <div id="bkSlipWrap" class="hidden p-3 rounded-xl bg-teal-50 border border-teal-200 space-y-1.5">
+          <label class="block text-xs font-bold text-teal-900">Attach Bank Transfer Slip (Optional now, or upload later in My Bookings)</label>
+          <input id="bkSlipInput" type="file" accept="image/*,.pdf" class="w-full text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-900 file:text-white hover:file:bg-slate-800 cursor-pointer" />
+        </div>
         <div id="bkRentalPickupWrap" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
           <label class="block text-xs font-bold text-slate-700">Bike Handover Option</label>
           <select id="bkHandoverType" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white">
@@ -1207,6 +1211,7 @@
     }
 
     // My Bookings & Live Chat + Stage 2 Signature
+    const expandedCustomerChats = new Set();
     function renderMyBookings() {
       const list = document.getElementById("myBookingsList");
       const myList = userAccount.signedIn
@@ -1219,7 +1224,8 @@
 
       list.innerHTML = myList.map(b => {
         const isClosed = b.status === "Rejected" || b.status === "Cancelled";
-        const isDone = b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed";
+        const isPaid = b.status === "Confirmed & Paid";
+        const isDone = isPaid || b.status === "Stage 2 Confirmed";
         const stepNum = isClosed ? 0 : isDone ? 4 : b.bill ? 3 : (b.status === "Chat Open" || b.status === "Slip Uploaded") ? 2 : 1;
 
         const badgeColor = isDone
@@ -1277,14 +1283,41 @@
               <div class="space-y-1 bg-white/80 rounded-lg p-2.5">
                 ${(b.bill.items || []).map(it => `<div class="flex justify-between text-[11px] text-slate-700"><span>${escapeHtml(it.label)}</span><strong>${formatPrice(it.priceMvr)}</strong></div>`).join("")}
               </div>
-              ${!isDone && b.payMethod === "Bank Transfer" && !b.slipName ? `
-                <label class="block w-full text-center py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">
-                  Upload Bank Transfer Slip
-                  <input type="file" data-slip-id="${escapeHtml(b.id)}" accept="image/*,.pdf" class="slip-upload-input hidden" />
-                </label>` : ""}
-              ${b.slipName ? `<div class="text-[11px] font-bold text-emerald-700">✓ Slip uploaded (${escapeHtml(b.slipName)}) — waiting for vendor confirmation</div>` : ""}
-              ${!isDone && b.payMethod === "Pay on Arrival" ? `<div class="text-[11px] font-semibold text-teal-800">Pay on Arrival selected — vendor will confirm shortly.</div>` : ""}
-            </div>` : "";
+              ${!isPaid ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                  <button type="button" data-conf-arrival="${escapeHtml(b.id)}" class="conf-arrival-btn py-2 px-3 rounded-xl ${b.customerPaymentConfirmed && b.payMethod === "Cash on Arrival" ? "bg-emerald-600 text-white" : "bg-teal-600 hover:bg-teal-700 text-white"} text-xs font-bold">
+                    ${b.customerPaymentConfirmed && b.payMethod === "Cash on Arrival" ? "✓ Pay Cash Selected" : "Pay Cash (On Arrival)"}
+                  </button>
+                  <button type="button" class="slip-trigger-btn py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                    ${b.slipName ? "✓ Re-upload Bank Slip" : "Upload Bank Transfer Slip"}
+                  </button>
+                  <input type="file" data-slip-id="${escapeHtml(b.id)}" accept="image/*,.pdf" class="slip-upload-input sr-only" />
+                </div>` : ""}
+              ${isPaid
+                ? `<div class="text-[11px] font-bold text-emerald-700">✓ Payment confirmed by vendor (${escapeHtml(b.payMethod || "Paid")})</div>`
+                : b.slipName
+                  ? `<div class="text-[11px] font-bold text-emerald-700">✓ Bank slip uploaded (${escapeHtml(b.slipName)}) — waiting for vendor confirmation</div>`
+                  : (b.customerPaymentConfirmed && b.payMethod === "Cash on Arrival")
+                    ? `<div class="text-[11px] font-bold text-emerald-700">✓ Pay Cash (On Arrival) selected — waiting for vendor confirmation</div>`
+                    : `<div class="text-[11px] text-slate-600">Upload your bank transfer slip or select Pay Cash so the vendor can confirm payment.</div>`}
+            </div>` : (!isPaid && !isClosed ? `
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+              <div class="font-extrabold text-slate-900">Payment &amp; Transfer Slip</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button type="button" data-conf-arrival="${escapeHtml(b.id)}" class="conf-arrival-btn py-2 px-3 rounded-xl ${b.customerPaymentConfirmed && b.payMethod === "Cash on Arrival" ? "bg-emerald-600 text-white" : "bg-teal-600 hover:bg-teal-700 text-white"} text-xs font-bold">
+                  ${b.customerPaymentConfirmed && b.payMethod === "Cash on Arrival" ? "✓ Pay Cash Selected" : "Pay Cash (On Arrival)"}
+                </button>
+                <button type="button" class="slip-trigger-btn py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                  ${b.slipName ? "✓ Re-upload Bank Slip" : "Upload Bank Transfer Slip"}
+                </button>
+                <input type="file" data-slip-id="${escapeHtml(b.id)}" accept="image/*,.pdf" class="slip-upload-input sr-only" />
+              </div>
+              ${b.slipName
+                ? `<div class="text-[11px] font-bold text-emerald-700">✓ Bank slip uploaded (${escapeHtml(b.slipName)}) — waiting for vendor confirmation</div>`
+                : (b.customerPaymentConfirmed && b.payMethod === "Cash on Arrival")
+                  ? `<div class="text-[11px] font-bold text-emerald-700">✓ Pay Cash (On Arrival) selected — waiting for vendor confirmation</div>`
+                  : `<div class="text-[11px] text-slate-600">You can attach your bank transfer slip or select Pay Cash anytime.</div>`}
+            </div>` : "");
 
           const finalPasses = isDone ? `
             <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
@@ -1300,21 +1333,29 @@
             <div class="mt-3 space-y-3">
               ${finalPasses}
               ${billSection}
-              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2.5">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-slate-700">Chat with ${escapeHtml(b.vendor)}</span>
-                  ${!isDone ? `<button type="button" data-toggle-extras="${escapeHtml(b.id)}" class="toggle-extras-btn text-[11px] font-bold text-teal-700 hover:underline">+ Request Extras</button>` : ""}
-                </div>
-                <div id="extrasBar-${escapeHtml(b.id)}" class="hidden flex flex-wrap gap-1.5 pb-1">
-                  <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Food / Meals" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Food</button>
-                  <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Excursion" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Excursion</button>
-                  <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Scooter Rent" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Bike</button>
-                  <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Speedboat Tour" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Boat Tour</button>
-                </div>
-                <div class="space-y-2 max-h-44 overflow-y-auto pr-1">${chatMessagesHtml}</div>
-                <div class="flex gap-2">
-                  <input type="text" data-chat-input="${escapeHtml(b.id)}" placeholder="Write a message..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
-                  <button type="button" data-send-chat="${escapeHtml(b.id)}" class="send-chat-btn px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-bold">Send</button>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
+                <button type="button" data-chat-tab="${escapeHtml(b.id)}" class="toggle-chat-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 text-left hover:bg-slate-100 transition">
+                  <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
+                    <span>💬 Chat with ${escapeHtml(b.vendor)}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-extrabold">${(b.messages || []).length}</span>
+                  </span>
+                  <span class="text-[11px] font-bold text-teal-700">${expandedCustomerChats.has(b.id) ? "▲ Hide Chat" : "▼ Open Chat"}</span>
+                </button>
+                <div class="${expandedCustomerChats.has(b.id) ? "" : "hidden "}p-3.5 pt-2 border-t border-slate-200 space-y-2.5">
+                  <div class="flex items-center justify-end">
+                    ${!isDone ? `<button type="button" data-toggle-extras="${escapeHtml(b.id)}" class="toggle-extras-btn text-[11px] font-bold text-teal-700 hover:underline">+ Request Extras</button>` : ""}
+                  </div>
+                  <div id="extrasBar-${escapeHtml(b.id)}" class="hidden flex flex-wrap gap-1.5 pb-1">
+                    <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Food / Meals" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Food</button>
+                    <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Excursion" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Excursion</button>
+                    <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Scooter Rent" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Bike</button>
+                    <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Speedboat Tour" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Boat Tour</button>
+                  </div>
+                  <div class="space-y-2 min-h-[240px] max-h-[380px] overflow-y-auto bg-white rounded-xl p-3 border border-slate-200">${chatMessagesHtml}</div>
+                  <div class="flex gap-2">
+                    <input type="text" data-chat-input="${escapeHtml(b.id)}" placeholder="Write a message..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
+                    <button type="button" data-send-chat="${escapeHtml(b.id)}" class="send-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Send</button>
+                  </div>
                 </div>
               </div>
               ${(b.category === "Guesthouses" || b.category === "Rentals") && !isClosed ? `
@@ -2131,7 +2172,12 @@
         document.getElementById("bookingModal").classList.add("hidden");
       });
 
-      document.getElementById("confirmBookingBtn").addEventListener("click", () => {
+      document.getElementById("bkPayMethod")?.addEventListener("change", e => {
+        const wrap = document.getElementById("bkSlipWrap");
+        if (wrap) wrap.classList.toggle("hidden", e.target.value !== "Bank Transfer");
+      });
+
+      document.getElementById("confirmBookingBtn").addEventListener("click", async () => {
         const item = LISTINGS.find(l => l.id === selectedListingId);
         if (!item) return;
         const newBk = {
@@ -2154,9 +2200,30 @@
           payMethod: document.getElementById("bkPayMethod").value,
           status: "Pending Vendor",
           slipName: "",
+          slipDataUrl: "",
+          customerPaymentConfirmed: false,
           signed: false,
           messages: []
         };
+        const bkSlipFile = document.getElementById("bkSlipInput")?.files?.[0];
+        if (bkSlipFile) {
+          let sUrl = "";
+          if (bkSlipFile.type && bkSlipFile.type.startsWith("image/")) {
+            sUrl = await compressImageToDataUrl(bkSlipFile, 900, 0.72);
+          } else if (bkSlipFile.size <= 500 * 1024) {
+            sUrl = await new Promise(res => {
+              const r = new FileReader();
+              r.onload = ev => res(ev.target.result || "");
+              r.onerror = () => res("");
+              r.readAsDataURL(bkSlipFile);
+            });
+          }
+          newBk.slipName = bkSlipFile.name;
+          if (sUrl) newBk.slipDataUrl = sUrl;
+          newBk.customerPaymentConfirmed = true;
+          newBk.messages.push({ from: "customer", text: "Attached bank transfer slip (" + bkSlipFile.name + ") at booking." });
+          document.getElementById("bkSlipInput").value = "";
+        }
         bookings.unshift(newBk);
         saveState();
         if (fbDb) {
@@ -2273,6 +2340,27 @@
           }
           return;
         }
+        const slipTrig = e.target.closest(".slip-trigger-btn");
+        if (slipTrig) {
+          const inp = slipTrig.nextElementSibling;
+          if (inp && inp.classList.contains("slip-upload-input")) inp.click();
+          return;
+        }
+        const arrBtn = e.target.closest(".conf-arrival-btn");
+        if (arrBtn) {
+          const b = bookings.find(x => x.id === arrBtn.dataset.confArrival);
+          if (b) {
+            b.payMethod = "Cash on Arrival";
+            b.customerPaymentConfirmed = true;
+            if (b.status !== "Confirmed & Paid") b.status = "Cash Selected";
+            b.messages.push({ from: "customer", text: "Selected Pay Cash (On Arrival) for bill: " + formatPrice(b.bill ? b.bill.totalMvr : (b.amountMvr || 0)) });
+            if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
+            saveState();
+            renderMyBookings();
+            showToast("Pay Cash selected for " + b.id + ". Waiting for vendor confirmation.");
+          }
+          return;
+        }
         const docBtn = e.target.closest(".cust-doc-btn");
         if (docBtn) { openCustomerFinalDoc(docBtn.dataset.docBk, docBtn.dataset.docType); return; }
         const extBtn = e.target.closest(".extend-bk-btn");
@@ -2291,6 +2379,14 @@
           return;
         }
 
+        const chatTabBtn = e.target.closest(".toggle-chat-tab-btn");
+        if (chatTabBtn) {
+          const cid = chatTabBtn.dataset.chatTab;
+          if (expandedCustomerChats.has(cid)) expandedCustomerChats.delete(cid);
+          else expandedCustomerChats.add(cid);
+          renderMyBookings();
+          return;
+        }
         const chatBtn = e.target.closest(".send-chat-btn");
         if (chatBtn) {
           const id = chatBtn.dataset.sendChat;
@@ -2317,17 +2413,33 @@
         }
       });
 
-      document.getElementById("myBookingsList").addEventListener("change", e => {
+      document.getElementById("myBookingsList").addEventListener("change", async e => {
         const slipInput = e.target.closest(".slip-upload-input");
         if (slipInput && slipInput.files && slipInput.files[0]) {
+          const file = slipInput.files[0];
           const b = bookings.find(x => x.id === slipInput.dataset.slipId);
           if (b) {
-            b.slipName = slipInput.files[0].name;
-            b.status = "Slip Uploaded";
+            let slipDataUrl = "";
+            if (file.type && file.type.startsWith("image/")) {
+              slipDataUrl = await compressImageToDataUrl(file, 900, 0.72);
+            } else if (file.size <= 500 * 1024) {
+              slipDataUrl = await new Promise(res => {
+                const r = new FileReader();
+                r.onload = ev => res(ev.target.result || "");
+                r.onerror = () => res("");
+                r.readAsDataURL(file);
+              });
+            }
+            b.slipName = file.name;
+            if (slipDataUrl) b.slipDataUrl = slipDataUrl;
+            b.payMethod = "Bank Transfer";
+            b.customerPaymentConfirmed = true;
+            if (b.status !== "Confirmed & Paid") b.status = "Slip Uploaded";
+            b.messages.push({ from: "customer", text: "Uploaded bank transfer slip (" + file.name + ") for bill: " + formatPrice(b.bill ? b.bill.totalMvr : (b.amountMvr || 0)) });
             if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
             saveState();
             renderMyBookings();
-            showToast("Transfer slip attached for " + b.id + ".");
+            showToast("Bank transfer slip uploaded for " + b.id + ". Waiting for vendor confirmation.");
           }
         }
       });
