@@ -1211,7 +1211,7 @@
     }
 
     // My Bookings & Live Chat + Stage 2 Signature
-    const expandedCustomerChats = new Set();
+    let activeCustomerBookingId = null;
     function renderMyBookings() {
       const list = document.getElementById("myBookingsList");
       const myList = userAccount.signedIn
@@ -1333,29 +1333,21 @@
             <div class="mt-3 space-y-3">
               ${finalPasses}
               ${billSection}
-              <div class="rounded-xl bg-slate-50 border border-slate-200 overflow-hidden">
-                <button type="button" data-chat-tab="${escapeHtml(b.id)}" class="toggle-chat-tab-btn w-full flex items-center justify-between px-3.5 py-2.5 text-left hover:bg-slate-100 transition">
-                  <span class="text-xs font-bold text-slate-800 flex items-center gap-2">
-                    <span>💬 Chat with ${escapeHtml(b.vendor)}</span>
-                    <span class="px-2 py-0.5 rounded-full bg-teal-100 text-teal-800 text-[10px] font-extrabold">${(b.messages || []).length}</span>
-                  </span>
-                  <span class="text-[11px] font-bold text-teal-700">${expandedCustomerChats.has(b.id) ? "▲ Hide Chat" : "▼ Open Chat"}</span>
-                </button>
-                <div class="${expandedCustomerChats.has(b.id) ? "" : "hidden "}p-3.5 pt-2 border-t border-slate-200 space-y-2.5">
-                  <div class="flex items-center justify-end">
-                    ${!isDone ? `<button type="button" data-toggle-extras="${escapeHtml(b.id)}" class="toggle-extras-btn text-[11px] font-bold text-teal-700 hover:underline">+ Request Extras</button>` : ""}
-                  </div>
-                  <div id="extrasBar-${escapeHtml(b.id)}" class="hidden flex flex-wrap gap-1.5 pb-1">
-                    <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Food / Meals" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Food</button>
-                    <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Excursion" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Excursion</button>
-                    <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Scooter Rent" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Bike</button>
-                    <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Speedboat Tour" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Boat Tour</button>
-                  </div>
-                  <div class="space-y-2 min-h-[240px] max-h-[380px] overflow-y-auto bg-white rounded-xl p-3 border border-slate-200">${chatMessagesHtml}</div>
-                  <div class="flex gap-2">
-                    <input type="text" data-chat-input="${escapeHtml(b.id)}" placeholder="Write a message..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
-                    <button type="button" data-send-chat="${escapeHtml(b.id)}" class="send-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Send</button>
-                  </div>
+              <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-slate-800">💬 Chat with ${escapeHtml(b.vendor)}</span>
+                  ${!isDone ? `<button type="button" data-toggle-extras="${escapeHtml(b.id)}" class="toggle-extras-btn text-[11px] font-bold text-teal-700 hover:underline">+ Request Extras</button>` : ""}
+                </div>
+                <div id="extrasBar-${escapeHtml(b.id)}" class="hidden flex flex-wrap gap-1.5 pb-1">
+                  <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Food / Meals" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Food</button>
+                  <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Excursion" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Excursion</button>
+                  <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Scooter Rent" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Bike</button>
+                  <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Speedboat Tour" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Boat Tour</button>
+                </div>
+                <div class="space-y-2 min-h-[280px] max-h-[420px] overflow-y-auto bg-white rounded-xl p-3.5 border border-slate-200">${chatMessagesHtml}</div>
+                <div class="flex gap-2">
+                  <input type="text" data-chat-input="${escapeHtml(b.id)}" placeholder="Write a message..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
+                  <button type="button" data-send-chat="${escapeHtml(b.id)}" class="send-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Send</button>
                 </div>
               </div>
               ${(b.category === "Guesthouses" || b.category === "Rentals") && !isClosed ? `
@@ -1365,18 +1357,23 @@
             </div>`;
         }
 
+        const isExpanded = activeCustomerBookingId === b.id;
+        const lastMsg = (b.messages && b.messages.length) ? b.messages[b.messages.length - 1].text : "";
         return `
-          <div class="rounded-2xl border border-slate-200 p-4 bg-white shadow-sm">
-            <div class="flex items-start justify-between gap-2">
-              <div>
+          <div class="rounded-2xl border ${isExpanded ? "border-teal-500 ring-2 ring-teal-500/15" : "border-slate-200 hover:border-teal-300"} bg-white shadow-sm overflow-hidden transition">
+            <button type="button" data-bk-tab="${escapeHtml(b.id)}" class="cust-bk-tab-btn w-full p-4 text-left flex items-start justify-between gap-3 ${isExpanded ? "bg-teal-50/50 border-b border-slate-200" : "hover:bg-slate-50"} transition">
+              <div class="min-w-0 flex-1">
                 <div class="text-[11px] font-bold text-slate-400">${escapeHtml(b.id)} • ${escapeHtml(b.date)} (${b.qty} unit)</div>
-                <div class="font-extrabold text-sm text-slate-900">${escapeHtml(b.title)}</div>
-                <div class="text-xs text-slate-500">${escapeHtml(b.vendor)} • ${escapeHtml(b.payMethod)}</div>
+                <div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(b.title)}</div>
+                <div class="text-xs text-slate-500 truncate">${escapeHtml(b.vendor)} • ${escapeHtml(b.payMethod)}</div>
+                ${!isExpanded && lastMsg ? `<div class="mt-1 text-[11px] text-slate-600 truncate">💬 ${escapeHtml(lastMsg)}</div>` : ""}
               </div>
-              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${badgeColor}">${escapeHtml(b.status)}</span>
-            </div>
-            ${stepBar}
-            ${bodyHtml}
+              <div class="flex flex-col items-end gap-1.5 shrink-0">
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeColor}">${escapeHtml(b.status)}</span>
+                <span class="text-[11px] font-bold text-teal-700">${isExpanded ? "▲ Close" : `💬 ${(b.messages || []).length} • Open ▼`}</span>
+              </div>
+            </button>
+            ${isExpanded ? `<div class="p-4 pt-3">${stepBar}${bodyHtml}</div>` : ""}
           </div>`;
       }).join("");
     }
@@ -2225,6 +2222,7 @@
           document.getElementById("bkSlipInput").value = "";
         }
         bookings.unshift(newBk);
+        activeCustomerBookingId = newBk.id;
         saveState();
         if (fbDb) {
           fbDb.collection("bookings").doc(newBk.id).set(newBk).catch(() => {});
@@ -2379,11 +2377,10 @@
           return;
         }
 
-        const chatTabBtn = e.target.closest(".toggle-chat-tab-btn");
-        if (chatTabBtn) {
-          const cid = chatTabBtn.dataset.chatTab;
-          if (expandedCustomerChats.has(cid)) expandedCustomerChats.delete(cid);
-          else expandedCustomerChats.add(cid);
+        const bkTabBtn = e.target.closest(".cust-bk-tab-btn");
+        if (bkTabBtn) {
+          const bid = bkTabBtn.dataset.bkTab;
+          activeCustomerBookingId = (activeCustomerBookingId === bid) ? null : bid;
           renderMyBookings();
           return;
         }
