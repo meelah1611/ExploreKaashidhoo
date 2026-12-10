@@ -362,8 +362,12 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Alert Email</label>
-            <input id="venEmail" type="email" placeholder="alerts@yourbusiness.mv" placeholder="Email for slip & booking alerts" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
+            <input id="venEmail" type="email" placeholder="alerts@yourbusiness.mv" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
           </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Business Bio / Introduction (Shown to customers on the home page)</label>
+          <textarea id="venBio" rows="2" placeholder="Describe your guesthouse, speedboat, excursions, or rentals..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
         </div>
 
         <button id="saveVendorKycBtn" type="button" class="hud-btn w-full py-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-sm">
@@ -960,6 +964,12 @@
 
     let activeVendorBookingId = null;
     const customerKycCache = {};
+    let seenVendorMsgs = {};
+    try { seenVendorMsgs = JSON.parse(localStorage.getItem("ek_vend_seen_msgs") || "{}"); } catch (e) {}
+    function markVendSeen(bid, count) {
+      seenVendorMsgs[bid] = count;
+      try { localStorage.setItem("ek_vend_seen_msgs", JSON.stringify(seenVendorMsgs)); } catch (e) {}
+    }
     function renderVendorBookings() {
       const list = document.getElementById("vendorBookingsList");
       list.innerHTML = vendorBookings.map(b => {
@@ -1028,6 +1038,7 @@
               </div>
               <div class="flex flex-col items-end gap-1.5 shrink-0">
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(b.status)}</span>
+                ${(!isVExpanded && (b.messages || []).length > (seenVendorMsgs[b.id] || 0)) ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold animate-pulse">New</span>` : ""}
                 <span class="text-[11px] font-bold text-teal-700">${isVExpanded ? "▲ Close" : `💬 ${(b.messages || []).length} • Open ▼`}</span>
               </div>
             </button>
@@ -1230,8 +1241,18 @@
           }, () => {});
           fbDb.collection("bookings").onSnapshot(snap => {
             if (!snap.empty || isSeeded) {
+              const prevCounts = {};
+              vendorBookings.forEach(x => { prevCounts[x.id] = (x.messages || []).length; });
               const rem = [];
               snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
+              rem.forEach(nb => {
+                const len = (nb.messages || []).length;
+                if (prevCounts[nb.id] !== undefined && len > prevCounts[nb.id] && activeVendorBookingId !== nb.id) {
+                  const lastM = nb.messages[len - 1];
+                  if (lastM && lastM.from === "customer") showToast("New message from " + (nb.customer || "Customer") + " (" + nb.id + ")");
+                }
+                if (activeVendorBookingId === nb.id) markVendSeen(nb.id, len);
+              });
               vendorBookings = rem.map(b => ({ ...b, service: b.title || b.service, customer: b.customer || "Customer" }));
               renderVendorBookings();
             }
@@ -1413,6 +1434,7 @@
         if (fbDb) {
           const venViber = document.getElementById("venViber").value.trim();
           const venAlertEmail = document.getElementById("venEmail").value.trim();
+          const venBio = (document.getElementById("venBio")?.value || "").trim();
           fbDb.collection("vendors").doc(vId).set({
             id: vId,
             bizName: vendorAccount.bizName,
@@ -1422,6 +1444,7 @@
             bank: vendorAccount.bank,
             viber: venViber,
             alertEmail: venAlertEmail,
+            bio: venBio,
             coords: vendorAccount.coords.join(", "),
             pano: SAMPLE_IMGS.pano,
             docImageDataUrl: tempVenDocUrl,
@@ -1993,6 +2016,10 @@
         if (vBkTab) {
           const bid = vBkTab.dataset.vbkTab;
           activeVendorBookingId = (activeVendorBookingId === bid) ? null : bid;
+          if (activeVendorBookingId) {
+            const bkObj = vendorBookings.find(x => x.id === bid);
+            if (bkObj) markVendSeen(bid, (bkObj.messages || []).length);
+          }
           renderVendorBookings();
           return;
         }
@@ -2003,6 +2030,7 @@
           const b = vendorBookings.find(x => x.id === id);
           if (b && inp && inp.value.trim()) {
             b.messages.push({ from: "vendor", text: inp.value.trim() });
+            markVendSeen(b.id, b.messages.length);
             syncVendorBk(b);
             renderVendorBookings();
           }

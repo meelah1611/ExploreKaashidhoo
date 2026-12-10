@@ -40,6 +40,48 @@
     <div id="toastMsg" class="text-sm font-medium leading-snug"></div>
   </div>
 
+  <!-- Admin Sign-In Gate -->
+  <div id="adminAuthGate" class="min-h-screen flex items-center justify-center p-4 bg-slate-950">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 p-6 sm:p-7 space-y-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-md">
+          <i data-lucide="shield-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold text-slate-900">Explore Kaashidhoo</h1>
+          <p class="text-xs font-semibold text-teal-700">Admin Portal • Authorized Access Only</p>
+        </div>
+      </div>
+
+      <div id="admAuthAlert" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-2">
+        <div id="admAuthAlertMsg" class="font-semibold"></div>
+        <button id="admSwitchAcctBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold">Sign Out &amp; Switch Account</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Admin Email</label>
+          <input id="admLoginEmail" type="email" placeholder="admin@explorekaashidhoo.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+          <input id="admLoginPassword" type="password" placeholder="Enter password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <button id="admSignInBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-md">Sign In to Admin Portal</button>
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[11px] font-semibold text-slate-400">OR</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+        <button id="admGoogleBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-sm font-bold flex items-center justify-center gap-2">
+          <span>Continue with Google</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="adminDashboardShell" class="hidden">
+
   <!-- Top Navigation -->
   <nav class="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800">
     <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
@@ -55,6 +97,7 @@
 
       <div class="flex items-center gap-2">
         <button id="seedFirestoreBtn" type="button" class="hud-btn px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold">Refresh Live DB</button>
+        <button id="admSignOutBtn" type="button" class="hud-btn px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-600 text-white text-xs font-bold border border-slate-700">Sign Out</button>
         <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-800 text-teal-300 text-xs font-semibold border border-slate-700">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>Live Platform • Free Reg + 2-Mo Launch</span>
@@ -87,6 +130,10 @@
       <button type="button" data-tab="reports" class="tab-btn hud-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 inline-flex items-center gap-1.5">
         <i data-lucide="file-bar-chart-2" class="w-4 h-4"></i>
         <span>Reports</span>
+      </button>
+      <button type="button" data-tab="homeeditor" class="tab-btn hud-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 shrink-0 inline-flex items-center gap-1.5">
+        <i data-lucide="layout" class="w-4 h-4"></i>
+        <span>Home Page Editor</span>
       </button>
     </div>
   </div>
@@ -208,7 +255,96 @@
         <div id="adminReportPreview" class="rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs space-y-3"></div>
       </div>
     </section>
+
+    <!-- TAB 6: Customer Home Page Customizer -->
+    <section id="tab-homeeditor" class="tab-panel panel-animate hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Customize Customer Home Page</h2>
+            <p class="text-xs text-slate-500">Edit the hero intro, Kaashidhoo bio, 4 service cards, and Kaashidhoo Views photos shown to visitors before sign-in.</p>
+          </div>
+          <button id="saveHomePageBtn" type="button" class="hud-btn px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm">Save Home Page</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Hero Location Badge</label>
+            <input id="hpHeroBadge" type="text" placeholder="Kaafu Atoll • Maldives" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">About Kaashidhoo Title</label>
+            <input id="hpBioTitle" type="text" placeholder="About Kaashidhoo" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Hero Headline</label>
+          <input id="hpHeroTitle" type="text" placeholder="Welcome to Explore Kaashidhoo — your local island booking platform." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Hero Intro / Subtitle</label>
+          <textarea id="hpHeroSubtitle" rows="2" placeholder="Discover Kaashidhoo in Kaafu Atoll, Maldives..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">About Kaashidhoo Bio</label>
+          <textarea id="hpBioText" rows="3" placeholder="Write the introduction & bio of Kaashidhoo..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <div class="text-xs font-extrabold text-slate-800">4 Service Cards</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <input id="hpSvc1Title" type="text" placeholder="🏡 Guesthouses" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+              <input id="hpSvc1Desc" type="text" placeholder="Local stays & island villas" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <input id="hpSvc2Title" type="text" placeholder="🚤 Speedboats" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+              <input id="hpSvc2Desc" type="text" placeholder="Malé ↔ Kaashidhoo transfers" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <input id="hpSvc3Title" type="text" placeholder="🤿 Excursions" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+              <input id="hpSvc3Desc" type="text" placeholder="Reef snorkeling & sandbanks" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <input id="hpSvc4Title" type="text" placeholder="🛵 Bike Rentals" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
+              <input id="hpSvc4Desc" type="text" placeholder="Scooters & island delivery" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2.5">
+          <div class="text-xs font-extrabold text-slate-800">Kaashidhoo Views Gallery (Upload Images &amp; Edit Captions)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <img id="hpViewPreview1" class="hidden w-full h-32 object-cover rounded-lg border border-slate-200 bg-white" alt="View 1" />
+              <input id="hpViewFile1" type="file" accept="image/*" class="hp-view-file w-full text-xs text-slate-600" data-slot="1" />
+              <input id="hpViewCap1" type="text" placeholder="Palm-Lined Island Stays" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <img id="hpViewPreview2" class="hidden w-full h-32 object-cover rounded-lg border border-slate-200 bg-white" alt="View 2" />
+              <input id="hpViewFile2" type="file" accept="image/*" class="hp-view-file w-full text-xs text-slate-600" data-slot="2" />
+              <input id="hpViewCap2" type="text" placeholder="Turquoise Lagoon & Harbour" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <img id="hpViewPreview3" class="hidden w-full h-32 object-cover rounded-lg border border-slate-200 bg-white" alt="View 3" />
+              <input id="hpViewFile3" type="file" accept="image/*" class="hp-view-file w-full text-xs text-slate-600" data-slot="3" />
+              <input id="hpViewCap3" type="text" placeholder="Coral Reef & Excursion Waters" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <img id="hpViewPreview4" class="hidden w-full h-32 object-cover rounded-lg border border-slate-200 bg-white" alt="View 4" />
+              <input id="hpViewFile4" type="file" accept="image/*" class="hp-view-file w-full text-xs text-slate-600" data-slot="4" />
+              <input id="hpViewCap4" type="text" placeholder="Island Scooter Trails" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
+  </div>
 
   <!-- 360 Eye-View Inspector Modal -->
   <div id="adminPanoModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3">
@@ -1140,6 +1276,173 @@
         _rejectModalCb = null;
         document.getElementById("rejectReasonModal")?.classList.add("hidden");
         if (cb) cb(reason);
+      });
+
+      
+      const ADMIN_EMAILS = ["meelah.munch@gmail.com"];
+      async function checkAdminAuthorized(user) {
+        const gate = document.getElementById("adminAuthGate");
+        const shell = document.getElementById("adminDashboardShell");
+        const alertBox = document.getElementById("admAuthAlert");
+        const alertMsg = document.getElementById("admAuthAlertMsg");
+        const switchBtn = document.getElementById("admSwitchAcctBtn");
+        if (!user) {
+          gate?.classList.remove("hidden");
+          shell?.classList.add("hidden");
+          return;
+        }
+        const email = (user.email || "").toLowerCase();
+        let allowed = ADMIN_EMAILS.includes(email);
+        if (!allowed && fbDb) {
+          try {
+            const sDoc = await fbDb.collection("settings").doc("notifications").get();
+            if (sDoc.exists && sDoc.data().adminEmail && sDoc.data().adminEmail.toLowerCase() === email) {
+              allowed = true;
+            }
+          } catch (e) {}
+        }
+        if (allowed) {
+          alertBox?.classList.add("hidden");
+          gate?.classList.add("hidden");
+          shell?.classList.remove("hidden");
+        } else {
+          gate?.classList.remove("hidden");
+          shell?.classList.add("hidden");
+          if (alertMsg) alertMsg.textContent = "Access Denied: " + (user.email || "This account") + " is not an authorized Admin account.";
+          alertBox?.classList.remove("hidden");
+          switchBtn?.classList.remove("hidden");
+        }
+      }
+
+      if (fbAuth) {
+        fbAuth.onAuthStateChanged(user => checkAdminAuthorized(user));
+      } else {
+        document.getElementById("adminAuthGate")?.classList.add("hidden");
+        document.getElementById("adminDashboardShell")?.classList.remove("hidden");
+      }
+
+      document.getElementById("admSignInBtn")?.addEventListener("click", async () => {
+        const email = (document.getElementById("admLoginEmail")?.value || "").trim();
+        const pass = document.getElementById("admLoginPassword")?.value || "";
+        if (!email || !pass) { showToast("Enter admin email and password."); return; }
+        if (!fbAuth) return;
+        try {
+          await fbAuth.signInWithEmailAndPassword(email, pass);
+        } catch (err) {
+          const alertBox = document.getElementById("admAuthAlert");
+          const alertMsg = document.getElementById("admAuthAlertMsg");
+          if (alertMsg) alertMsg.textContent = err.message || "Invalid email or password.";
+          alertBox?.classList.remove("hidden");
+        }
+      });
+
+      document.getElementById("admGoogleBtn")?.addEventListener("click", async () => {
+        if (!fbAuth) return;
+        try {
+          const provider = new firebase.auth.GoogleAuthProvider();
+          await fbAuth.signInWithPopup(provider);
+        } catch (err) {
+          const alertBox = document.getElementById("admAuthAlert");
+          const alertMsg = document.getElementById("admAuthAlertMsg");
+          if (alertMsg) alertMsg.textContent = err.message || "Google Sign-In failed.";
+          alertBox?.classList.remove("hidden");
+        }
+      });
+
+      const doAdmSignOut = async () => {
+        if (fbAuth) { try { await fbAuth.signOut(); } catch (e) {} }
+      };
+      document.getElementById("admSignOutBtn")?.addEventListener("click", doAdmSignOut);
+      document.getElementById("admSwitchAcctBtn")?.addEventListener("click", doAdmSignOut);
+
+      
+      // Home Page Customizer State & Handlers
+      const hpImages = { 1: "", 2: "", 3: "", 4: "" };
+      function compressHpImg(file, maxW = 720, quality = 0.7) {
+        return new Promise(resolve => {
+          const reader = new FileReader();
+          reader.onload = ev => {
+            const img = new Image();
+            img.onload = () => {
+              const scale = img.width > maxW ? (maxW / img.width) : 1;
+              const c = document.createElement("canvas");
+              c.width = Math.round(img.width * scale);
+              c.height = Math.round(img.height * scale);
+              c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+              resolve(c.toDataURL("image/jpeg", quality));
+            };
+            img.onerror = () => resolve("");
+            img.src = ev.target.result;
+          };
+          reader.onerror = () => resolve("");
+          reader.readAsDataURL(file);
+        });
+      }
+      document.querySelectorAll(".hp-view-file").forEach(inp => {
+        inp.addEventListener("change", async e => {
+          const f = e.target.files && e.target.files[0];
+          const slot = e.target.dataset.slot;
+          if (!f || !slot) return;
+          const url = await compressHpImg(f, 720, 0.7);
+          if (url) {
+            hpImages[slot] = url;
+            const prev = document.getElementById("hpViewPreview" + slot);
+            if (prev) { prev.src = url; prev.classList.remove("hidden"); }
+          }
+        });
+      });
+      if (fbDb) {
+        fbDb.collection("settings").doc("home_page").get().then(doc => {
+          if (!doc.exists) return;
+          const d = doc.data();
+          if (d.heroBadge) document.getElementById("hpHeroBadge").value = d.heroBadge;
+          if (d.heroTitle) document.getElementById("hpHeroTitle").value = d.heroTitle;
+          if (d.heroSubtitle) document.getElementById("hpHeroSubtitle").value = d.heroSubtitle;
+          if (d.bioTitle) document.getElementById("hpBioTitle").value = d.bioTitle;
+          if (d.bioText) document.getElementById("hpBioText").value = d.bioText;
+          (d.services || []).forEach((s, i) => {
+            const idx = i + 1;
+            const t = document.getElementById("hpSvc" + idx + "Title");
+            const ds = document.getElementById("hpSvc" + idx + "Desc");
+            if (t && s.title) t.value = s.title;
+            if (ds && s.desc) ds.value = s.desc;
+          });
+          (d.views || []).forEach((vw, i) => {
+            const idx = i + 1;
+            const cap = document.getElementById("hpViewCap" + idx);
+            const prev = document.getElementById("hpViewPreview" + idx);
+            if (cap && vw.caption) cap.value = vw.caption;
+            if (vw.image) {
+              hpImages[idx] = vw.image;
+              if (prev) { prev.src = vw.image; prev.classList.remove("hidden"); }
+            }
+          });
+        }).catch(() => {});
+      }
+      document.getElementById("saveHomePageBtn")?.addEventListener("click", async () => {
+        if (!fbDb) { showToast("Firebase not ready."); return; }
+        const payload = {
+          heroBadge: (document.getElementById("hpHeroBadge")?.value || "").trim() || "Kaafu Atoll • Maldives",
+          heroTitle: (document.getElementById("hpHeroTitle")?.value || "").trim() || "Welcome to Explore Kaashidhoo — your local island booking platform.",
+          heroSubtitle: (document.getElementById("hpHeroSubtitle")?.value || "").trim(),
+          bioTitle: (document.getElementById("hpBioTitle")?.value || "").trim() || "About Kaashidhoo",
+          bioText: (document.getElementById("hpBioText")?.value || "").trim(),
+          services: [1, 2, 3, 4].map(n => ({
+            title: (document.getElementById("hpSvc" + n + "Title")?.value || "").trim(),
+            desc: (document.getElementById("hpSvc" + n + "Desc")?.value || "").trim()
+          })),
+          views: [1, 2, 3, 4].map(n => ({
+            image: hpImages[n] || "",
+            caption: (document.getElementById("hpViewCap" + n + " ")?.value || document.getElementById("hpViewCap" + n)?.value || "").trim()
+          })),
+          updatedAt: Date.now()
+        };
+        try {
+          await fbDb.collection("settings").doc("home_page").set(payload, { merge: true });
+          showToast("Customer Home Page updated!");
+        } catch (err) {
+          showToast("Save failed: " + (err.message || "Check image sizes."));
+        }
       });
 
       document.getElementById("adminBkFilter").addEventListener("change", renderAdminBookings);
