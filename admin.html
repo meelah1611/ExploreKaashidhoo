@@ -319,56 +319,14 @@
             </div>
           </div>
 
-          <!-- Card 3: Kaashidhoo Views Gallery Cards -->
-          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <h3 class="text-base font-extrabold text-slate-900">Kaashidhoo Views</h3>
-                <p class="text-xs text-slate-500">Upload photos and edit captions for each view card.</p>
-              </div>
-              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Views Cards (4)</span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 flex flex-col">
-                <img id="hpViewPreview1" class="hidden w-full h-44 object-cover" alt="View 1" />
-                <div class="p-3 bg-white space-y-2 mt-auto">
-                  <input id="hpViewCap1" type="text" value="Palm-Lined Island Stays" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800" />
-                  <input id="hpViewFile1" type="file" accept="image/*" class="hp-view-file w-full text-[11px] text-slate-600" data-slot="1" />
-                </div>
-              </div>
-              <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 flex flex-col">
-                <img id="hpViewPreview2" class="hidden w-full h-44 object-cover" alt="View 2" />
-                <div class="p-3 bg-white space-y-2 mt-auto">
-                  <input id="hpViewCap2" type="text" value="Turquoise Lagoon &amp; Harbour" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800" />
-                  <input id="hpViewFile2" type="file" accept="image/*" class="hp-view-file w-full text-[11px] text-slate-600" data-slot="2" />
-                </div>
-              </div>
-              <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 flex flex-col">
-                <img id="hpViewPreview3" class="hidden w-full h-44 object-cover" alt="View 3" />
-                <div class="p-3 bg-white space-y-2 mt-auto">
-                  <input id="hpViewCap3" type="text" value="Coral Reef &amp; Excursion Waters" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800" />
-                  <input id="hpViewFile3" type="file" accept="image/*" class="hp-view-file w-full text-[11px] text-slate-600" data-slot="3" />
-                </div>
-              </div>
-              <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 flex flex-col">
-                <img id="hpViewPreview4" class="hidden w-full h-44 object-cover" alt="View 4" />
-                <div class="p-3 bg-white space-y-2 mt-auto">
-                  <input id="hpViewCap4" type="text" value="Island Scooter Trails" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800" />
-                  <input id="hpViewFile4" type="file" accept="image/*" class="hp-view-file w-full text-[11px] text-slate-600" data-slot="4" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          
           <!-- Card 3B: Dynamic Editable Home Page Cards (Add / Edit / Reorder / Remove) -->
           <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-extrabold text-slate-900">Custom Home Page Cards</h3>
-                <p class="text-xs text-slate-500">Add, edit, reorder, or remove custom info/promo/photo cards shown on the customer home page.</p>
+                <h3 class="text-base font-extrabold text-slate-900">Home Page Cards (Create Cards with Photos)</h3>
+                <p class="text-xs text-slate-500">Create as many cards as you like with photos, titles, badges, and text—shown directly on the customer home page.</p>
               </div>
-              <button id="addHpCardBtn" type="button" class="hud-btn px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">+ Add Card</button>
+              <button id="addHpCardBtn" type="button" class="hud-btn px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">+ Add Card with Photo</button>
             </div>
             <div id="hpCustomCardsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
           </div>
@@ -1399,7 +1357,7 @@
 
       
       // Home Page Customizer State & Handlers
-      const hpImages = { 1: "", 2: "", 3: "", 4: "" };
+      
       let hpCustomCards = [];
       function renderHpCustomCards() {
         const list = document.getElementById("hpCustomCardsList");
@@ -1460,19 +1418,6 @@
           reader.readAsDataURL(file);
         });
       }
-      document.querySelectorAll(".hp-view-file").forEach(inp => {
-        inp.addEventListener("change", async e => {
-          const f = e.target.files && e.target.files[0];
-          const slot = e.target.dataset.slot;
-          if (!f || !slot) return;
-          const url = await compressHpImg(f, 720, 0.7);
-          if (url) {
-            hpImages[slot] = url;
-            const prev = document.getElementById("hpViewPreview" + slot);
-            if (prev) { prev.src = url; prev.classList.remove("hidden"); }
-          }
-        });
-      });
       if (fbDb) {
         fbDb.collection("settings").doc("home_page").get().then(doc => {
           if (!doc.exists) return;
@@ -1489,16 +1434,7 @@
             if (t && s.title) t.value = s.title;
             if (ds && s.desc) ds.value = s.desc;
           });
-          (d.views || []).forEach((vw, i) => {
-            const idx = i + 1;
-            const cap = document.getElementById("hpViewCap" + idx);
-            const prev = document.getElementById("hpViewPreview" + idx);
-            if (cap && vw.caption) cap.value = vw.caption;
-            if (vw.image) {
-              hpImages[idx] = vw.image;
-              if (prev) { prev.src = vw.image; prev.classList.remove("hidden"); }
-            }
-          });
+
           if (Array.isArray(d.customCards)) {
             hpCustomCards = d.customCards;
             renderHpCustomCards();
@@ -1552,10 +1488,7 @@
             title: (document.getElementById("hpSvc" + n + "Title")?.value || "").trim(),
             desc: (document.getElementById("hpSvc" + n + "Desc")?.value || "").trim()
           })),
-          views: [1, 2, 3, 4].map(n => ({
-            image: hpImages[n] || "",
-            caption: (document.getElementById("hpViewCap" + n + " ")?.value || document.getElementById("hpViewCap" + n)?.value || "").trim()
-          })),
+
           customCards: hpCustomCards,
           updatedAt: Date.now()
         };

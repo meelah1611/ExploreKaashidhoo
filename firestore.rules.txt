@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    function isVerifiedCustomer(uid) {
+      return isSignedIn()
+        && request.auth.uid == uid
+        && get(/databases/$(database)/documents/users/$(uid)).data.verificationStatus == 'verified';
+    }
+
+    function isVerifiedVendor(uid) {
+      return isSignedIn()
+        && request.auth.uid == uid
+        && get(/databases/$(database)/documents/vendors/$(uid)).data.verificationStatus == 'verified';
+    }
+
+    // Customer KYC Profiles
+    match /users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.verificationStatus == 'pending';
+      allow update: if isAdmin()
+        || (isSignedIn() && request.auth.uid == uid
+            && request.resource.data.verificationStatus == resource.data.verificationStatus);
+      allow delete: if isAdmin();
+    }
+
+    // Vendor Profiles & Promo/Commission Status
+    match /vendors/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if isSignedIn()
+        && request.auth.uid == uid
+        && request.resource.data.verificationStatus == 'pending'
+        && request.resource.data.promoPhase == 'free_launch';
+      allow update: if isAdmin()
+        || (isSignedIn() && request.auth.uid == uid
+            && request.resource.data.verificationStatus == resource.data.verificationStatus
+            && request.resource.data.promoPhase == resource.data.promoPhase
+            && request.resource.data.paidInvoice == resource.data.paidInvoice);
+      allow delete: if isAdmin();
+    }
+
+    // Public Service Listings (360 Eye-View, up to 10 photos, custom seat charts)
+    match /listings/{listingId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        || (isVerifiedVendor(request.auth.uid)
+            && request.resource.data.vendorUid == request.auth.uid);
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.vendorUid == request.auth.uid);
+    }
+
+    // Bookings, Extensions & Stage 2 Signatures
+    match /bookings/{bookingId} {
+      allow read: if isAdmin()
+        || (isSignedIn() && (resource.data.customerUid == request.auth.uid || resource.data.vendorUid == request.auth.uid));
+      allow create: if isVerifiedCustomer(request.auth.uid)
+        && request.resource.data.customerUid == request.auth.uid
+        && request.resource.data.status == 'Pending Vendor';
+      allow update: if isAdmin()
+        || (isSignedIn() && (resource.data.customerUid == request.auth.uid || resource.data.vendorUid == request.auth.uid));
+      allow delete: if isAdmin();
+
+      // Live Booking Chat Messages (only open to booking participants + Admin)
+      match /messages/{msgId} {
+        allow read, create: if isAdmin()
+          || (isSignedIn() && (
+              get(/databases/$(database)/documents/bookings/$(bookingId)).data.customerUid == request.auth.uid ||
+              get(/databases/$(database)/documents/bookings/$(bookingId)).data.vendorUid == request.auth.uid
+          ));
+      }
+    }
+  }
+}
