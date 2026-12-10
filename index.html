@@ -1270,7 +1270,8 @@
             ? (b.messages || []).map(m => `
                 <div class="text-xs px-3 py-2 rounded-2xl max-w-[82%] ${m.from === "customer" ? "ml-auto bg-teal-600 text-white" : "bg-white border border-slate-200 text-slate-800"}">
                   <div class="text-[10px] opacity-75 font-semibold mb-0.5">${m.from === "customer" ? "You" : escapeHtml(b.vendor)}</div>
-                  <div>${escapeHtml(m.text)}</div>
+                  ${m.text ? `<div>${escapeHtml(m.text)}</div>` : ""}
+                  ${m.fileDataUrl && m.fileDataUrl.startsWith("data:image/") ? `<a href="${m.fileDataUrl}" target="_blank" class="block mt-1.5"><img src="${m.fileDataUrl}" alt="${escapeHtml(m.fileName || "attachment")}" class="max-h-44 rounded-lg border border-black/10 object-contain" /></a>` : (m.fileDataUrl ? `<a href="${m.fileDataUrl}" download="${escapeHtml(m.fileName || "file")}" class="mt-1.5 inline-block underline font-bold text-[11px]">📎 Download ${escapeHtml(m.fileName || "file")}</a>` : "")}
                 </div>`).join("")
             : `<div class="text-[11px] text-slate-400 text-center py-3">Say hello or ask a question below.</div>`;
 
@@ -1345,9 +1346,11 @@
                   <button type="button" data-offer-bk="${escapeHtml(b.id)}" data-offer-txt="Requesting Add-on: Speedboat Tour" class="offer-chip-btn px-2.5 py-1 rounded-full bg-white border border-teal-200 text-teal-800 text-[11px] font-bold">+ Boat Tour</button>
                 </div>
                 <div class="space-y-2 min-h-[280px] max-h-[420px] overflow-y-auto bg-white rounded-xl p-3.5 border border-slate-200">${chatMessagesHtml}</div>
-                <div class="flex gap-2">
+                <div class="flex gap-2 items-center">
+                  <button type="button" class="chat-attach-btn px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-bold shrink-0" title="Attach file or photo">📎</button>
+                  <input type="file" data-chat-file="${escapeHtml(b.id)}" accept="image/*,.pdf,.doc,.docx" class="chat-file-input sr-only" />
                   <input type="text" data-chat-input="${escapeHtml(b.id)}" placeholder="Write a message..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
-                  <button type="button" data-send-chat="${escapeHtml(b.id)}" class="send-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Send</button>
+                  <button type="button" data-send-chat="${escapeHtml(b.id)}" class="send-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">Send</button>
                 </div>
               </div>
               ${(b.category === "Guesthouses" || b.category === "Rentals") && !isClosed ? `
@@ -2338,6 +2341,12 @@
           }
           return;
         }
+        const chatAttachBtn = e.target.closest(".chat-attach-btn");
+        if (chatAttachBtn) {
+          const fInp = chatAttachBtn.nextElementSibling;
+          if (fInp && fInp.classList.contains("chat-file-input")) fInp.click();
+          return;
+        }
         const slipTrig = e.target.closest(".slip-trigger-btn");
         if (slipTrig) {
           const inp = slipTrig.nextElementSibling;
@@ -2411,6 +2420,33 @@
       });
 
       document.getElementById("myBookingsList").addEventListener("change", async e => {
+        const chatFileInp = e.target.closest(".chat-file-input");
+        if (chatFileInp && chatFileInp.files && chatFileInp.files[0]) {
+          const file = chatFileInp.files[0];
+          const b = bookings.find(x => x.id === chatFileInp.dataset.chatFile);
+          if (b) {
+            let fUrl = "";
+            if (file.type && file.type.startsWith("image/")) {
+              fUrl = await compressImageToDataUrl(file, 900, 0.72);
+            } else if (file.size <= 500 * 1024) {
+              fUrl = await new Promise(res => {
+                const r = new FileReader();
+                r.onload = ev => res(ev.target.result || "");
+                r.onerror = () => res("");
+                r.readAsDataURL(file);
+              });
+            } else {
+              showToast("Non-image file too large (max 500KB).");
+              return;
+            }
+            b.messages.push({ from: "customer", text: "📎 " + file.name, fileName: file.name, fileDataUrl: fUrl });
+            if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
+            saveState();
+            renderMyBookings();
+            showToast("File attached to chat.");
+          }
+          return;
+        }
         const slipInput = e.target.closest(".slip-upload-input");
         if (slipInput && slipInput.files && slipInput.files[0]) {
           const file = slipInput.files[0];

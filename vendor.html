@@ -959,6 +959,7 @@
     }
 
     let activeVendorBookingId = null;
+    const customerKycCache = {};
     function renderVendorBookings() {
       const list = document.getElementById("vendorBookingsList");
       list.innerHTML = vendorBookings.map(b => {
@@ -983,6 +984,7 @@
                <div class="flex flex-wrap items-center justify-between gap-2">
                  <span class="text-xs font-bold text-slate-700">Live Chat &amp; Billing</span>
                  <div class="flex flex-wrap gap-1.5">
+                   <button type="button" data-cust-id-bk="${escapeHtml(b.id)}" class="view-cust-id-btn px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">View Customer ID / Passport</button>
                    <button type="button" data-make-bill="${escapeHtml(b.id)}" class="make-bill-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Make Bill</button>
                    <button type="button" data-send-bank="${escapeHtml(b.id)}" class="send-bank-btn px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-bold text-slate-700 hover:bg-slate-100">Send Bank Details</button>
                    ${b.status !== "Confirmed & Paid" ? `<button type="button" data-confirm-pay="${escapeHtml(b.id)}" class="confirm-pay-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold">Confirm Payment</button>` : `<button type="button" data-vinv-id="${escapeHtml(b.id)}" class="vinv-open-btn px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">View Auto Invoice</button>`}
@@ -999,13 +1001,16 @@
                <div class="space-y-2 min-h-[280px] max-h-[420px] overflow-y-auto bg-white rounded-xl p-3.5 border border-slate-200">
                  ${(b.messages || []).length ? b.messages.map(m => `
                    <div class="text-xs px-3 py-2 rounded-xl max-w-[85%] ${m.from === "vendor" ? "ml-auto bg-teal-600 text-white" : "bg-slate-100 border border-slate-200 text-slate-800"}">
-                     ${escapeHtml(m.text)}
+                     ${m.text ? `<div>${escapeHtml(m.text)}</div>` : ""}
+                     ${m.fileDataUrl && m.fileDataUrl.startsWith("data:image/") ? `<a href="${m.fileDataUrl}" target="_blank" class="block mt-1.5"><img src="${m.fileDataUrl}" alt="${escapeHtml(m.fileName || "attachment")}" class="max-h-44 rounded-lg border border-black/10 object-contain" /></a>` : (m.fileDataUrl ? `<a href="${m.fileDataUrl}" download="${escapeHtml(m.fileName || "file")}" class="mt-1.5 inline-block underline font-bold text-[11px]">📎 Download ${escapeHtml(m.fileName || "file")}</a>` : "")}
                    </div>
                  `).join("") : `<div class="text-xs text-slate-400 text-center py-10">No messages yet. Send a reply below.</div>`}
                </div>
-               <div class="flex gap-2">
+               <div class="flex gap-2 items-center">
+                 <button type="button" class="vchat-attach-btn px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-bold shrink-0" title="Attach file or photo">📎</button>
+                 <input type="file" data-vchat-file="${escapeHtml(b.id)}" accept="image/*,.pdf,.doc,.docx" class="vchat-file-input sr-only" />
                  <input type="text" data-vchat-input="${escapeHtml(b.id)}" placeholder="Reply to customer..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
-                 <button type="button" data-vsend-chat="${escapeHtml(b.id)}" class="vsend-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold">Send</button>
+                 <button type="button" data-vsend-chat="${escapeHtml(b.id)}" class="vsend-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">Send</button>
                </div>
                ${!b.vendorSigned ? `
                  <div class="pt-2 border-t border-slate-200 space-y-2">
@@ -1848,6 +1853,35 @@
         document.getElementById("vRejectBkModal").classList.add("hidden");
       });
 
+      
+      document.getElementById("vendorBookingsList").addEventListener("change", async e => {
+        const fInp = e.target.closest(".vchat-file-input");
+        if (fInp && fInp.files && fInp.files[0]) {
+          const file = fInp.files[0];
+          const b = vendorBookings.find(x => x.id === fInp.dataset.vchatFile);
+          if (b) {
+            let fUrl = "";
+            if (file.type && file.type.startsWith("image/")) {
+              fUrl = await compressImageToDataUrl(file, 900, 0.72);
+            } else if (file.size <= 500 * 1024) {
+              fUrl = await new Promise(res => {
+                const r = new FileReader();
+                r.onload = ev => res(ev.target.result || "");
+                r.onerror = () => res("");
+                r.readAsDataURL(file);
+              });
+            } else {
+              showToast("Non-image file too large (max 500KB).");
+              return;
+            }
+            b.messages.push({ from: "vendor", text: "📎 " + file.name, fileName: file.name, fileDataUrl: fUrl });
+            syncVendorBk(b);
+            renderVendorBookings();
+            showToast("File attached to chat.");
+          }
+        }
+      });
+
       document.getElementById("vendorBookingsList").addEventListener("click", e => {
         const altBtn = e.target.closest(".altdate-bk-btn");
         if (altBtn) { openAltDateModal(altBtn.dataset.altdateId); return; }
@@ -1914,6 +1948,43 @@
           }
         }
         
+        
+        const vChatAttach = e.target.closest(".vchat-attach-btn");
+        if (vChatAttach) {
+          const fInp = vChatAttach.nextElementSibling;
+          if (fInp && fInp.classList.contains("vchat-file-input")) fInp.click();
+          return;
+        }
+        const custIdBtn = e.target.closest(".view-cust-id-btn");
+        if (custIdBtn) {
+          const b = vendorBookings.find(x => x.id === custIdBtn.dataset.custIdBk);
+          if (b) {
+            document.getElementById("vSlipTitle").textContent = "Customer ID / Passport • " + (b.customer || b.id);
+            const body = document.getElementById("vSlipBody");
+            body.innerHTML = `<div class="p-6 text-xs text-slate-500">Loading customer ID / Passport...</div>`;
+            document.getElementById("vSlipModal").classList.remove("hidden");
+            (async () => {
+              let kyc = b.customerUid ? customerKycCache[b.customerUid] : null;
+              if (!kyc && fbDb) {
+                if (b.customerUid) {
+                  const doc = await fbDb.collection("users").doc(b.customerUid).get().catch(() => null);
+                  if (doc && doc.exists) { kyc = doc.data(); customerKycCache[b.customerUid] = kyc; }
+                }
+                if (!kyc && b.customerPhone) {
+                  const snap = await fbDb.collection("users").where("phone", "==", b.customerPhone).limit(1).get().catch(() => null);
+                  if (snap && !snap.empty) { kyc = snap.docs[0].data(); }
+                }
+              }
+              if (kyc && kyc.idImageDataUrl) {
+                body.innerHTML = `<div class="p-3 space-y-2 w-full"><div class="text-xs font-bold text-slate-800">${escapeHtml(kyc.name || b.customer)} ${kyc.phone ? "• " + escapeHtml(kyc.phone) : ""}</div><img src="${kyc.idImageDataUrl}" alt="Customer ID / Passport" class="w-full max-h-[60vh] object-contain rounded-lg border border-slate-200 bg-white" /></div>`;
+              } else {
+                body.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No ID / Passport image uploaded for this customer yet.</div>`;
+              }
+            })();
+          }
+          return;
+        }
+
         const vSlipBtn = e.target.closest(".vview-slip-btn");
         if (vSlipBtn) {
           const b = vendorBookings.find(x => x.id === vSlipBtn.dataset.vslipBk);
