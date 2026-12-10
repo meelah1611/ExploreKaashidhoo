@@ -1646,9 +1646,9 @@
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Trip (From → To)</label>
                 <select id="trFilterRoute" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white">
-                  <option value="All">All Routes</option>
-                  <option value="Malé Jetty → Kaashidhoo">Malé Jetty → Kaashidhoo</option>
-                  <option value="Kaashidhoo → Malé Jetty">Kaashidhoo → Malé Jetty</option>
+                  <option value="All">Both Directions</option>
+                  <option value="Malé → Kaashidhoo">Malé → Kaashidhoo</option>
+                  <option value="Kaashidhoo → Malé">Kaashidhoo → Malé</option>
                 </select>
               </div>
               <div>
@@ -1683,10 +1683,8 @@
                 <thead class="bg-slate-50 text-slate-600 font-bold">
                   <tr>
                     <th class="px-3 py-2">Date</th>
-                    <th class="px-3 py-2">Route</th>
-                    <th class="px-3 py-2">Departs</th>
-                    <th class="px-3 py-2">Arrives</th>
-                    <th class="px-3 py-2">Action</th>
+                    <th class="px-3 py-2">Malé → Kaashidhoo (Dep)</th>
+                    <th class="px-3 py-2">Kaashidhoo → Malé (Dep)</th>
                   </tr>
                 </thead>
                 <tbody id="trScheduleTbody" class="divide-y divide-slate-100"></tbody>
@@ -2022,22 +2020,29 @@
         const avail = totalSeats - (activeDetailsListing.bookedSeatsList || []).length;
         const rows = (activeDetailsListing.schedule || []).filter(s => {
           const matchD = !fDate || !s.date || s.date === fDate;
-          const matchR = fRoute === "All" || s.route === fRoute;
-          return matchD && matchR && avail >= fSeats;
+          return matchD && avail >= fSeats;
         });
         if (!rows.length) {
-          tbody.innerHTML = `<tr><td colspan="5" class="px-3 py-4 text-center text-slate-400">No trips match that date/route/seat count.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="3" class="px-3 py-4 text-center text-slate-400">No trips match that date/seat count.</td></tr>`;
           return;
         }
-        tbody.innerHTML = rows.map((s, idx) => `
-          <tr class="${selectedTrTrip && selectedTrTrip.dep === s.dep && selectedTrTrip.route === s.route && selectedTrTrip.date === s.date ? "bg-teal-50" : ""}">
-            <td class="px-3 py-2 text-slate-600">${s.date || s.days || "Daily"}</td>
-            <td class="px-3 py-2 font-semibold text-slate-800">${s.route}</td>
-            <td class="px-3 py-2 font-bold text-teal-700">${s.dep}</td>
-            <td class="px-3 py-2 text-slate-600">${s.arr}</td>
-            <td class="px-3 py-2"><button type="button" data-pick-trip="${idx}" class="pick-trip-btn px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold">Select</button></td>
-          </tr>
-        `).join("");
+        tbody.innerHTML = rows.map((s, idx) => {
+          const dStr = s.date || s.days || "Daily";
+          const depM2K = s.depToIsland || s.dep || "07:00";
+          const depK2M = s.depToMale || s.arr || "15:00";
+          const selM2K = selectedTrTrip && selectedTrTrip.date === dStr && selectedTrTrip.route === "Malé → Kaashidhoo" && selectedTrTrip.dep === depM2K;
+          const selK2M = selectedTrTrip && selectedTrTrip.date === dStr && selectedTrTrip.route === "Kaashidhoo → Malé" && selectedTrTrip.dep === depK2M;
+          return `
+          <tr>
+            <td class="px-3 py-2 font-semibold text-slate-700">${escapeHtml(dStr)}</td>
+            <td class="px-3 py-2">
+              ${(fRoute === "All" || fRoute === "Malé → Kaashidhoo") ? `<button type="button" data-pick-date="${escapeHtml(dStr)}" data-pick-route="Malé → Kaashidhoo" data-pick-dep="${escapeHtml(depM2K)}" class="pick-trip-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${selM2K ? "bg-teal-600 text-white border-teal-600" : "bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100"}">${selM2K ? "✓ " : ""}Departs ${escapeHtml(depM2K)}</button>` : `<span class="text-slate-300">—</span>`}
+            </td>
+            <td class="px-3 py-2">
+              ${(fRoute === "All" || fRoute === "Kaashidhoo → Malé") ? `<button type="button" data-pick-date="${escapeHtml(dStr)}" data-pick-route="Kaashidhoo → Malé" data-pick-dep="${escapeHtml(depK2M)}" class="pick-trip-btn px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${selK2M ? "bg-teal-600 text-white border-teal-600" : "bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100"}">${selK2M ? "✓ " : ""}Departs ${escapeHtml(depK2M)}</button>` : `<span class="text-slate-300">—</span>`}
+            </td>
+          </tr>`;
+        }).join("");
       }
 
       document.getElementById("detailsBody").addEventListener("input", e => {
@@ -2060,12 +2065,13 @@
       document.getElementById("detailsBody").addEventListener("click", e => {
         const pickBtn = e.target.closest(".pick-trip-btn");
         if (pickBtn && activeDetailsListing) {
-          const fDate = document.getElementById("trFilterDate").value;
-          const fRoute = document.getElementById("trFilterRoute").value;
-          const rows = (activeDetailsListing.schedule || []).filter(s => (!fDate || !s.date || s.date === fDate) && (fRoute === "All" || s.route === fRoute));
-          selectedTrTrip = rows[Number(pickBtn.dataset.pickTrip)] || null;
+          selectedTrTrip = {
+            date: pickBtn.dataset.pickDate,
+            route: pickBtn.dataset.pickRoute,
+            dep: pickBtn.dataset.pickDep
+          };
           renderFilteredTransportSchedule();
-          if (selectedTrTrip) showToast(`Selected trip: ${selectedTrTrip.route} (${selectedTrTrip.dep})`);
+          showToast(`Selected: ${selectedTrTrip.route} at ${selectedTrTrip.dep} (${selectedTrTrip.date})`);
         }
       });
 
@@ -2124,7 +2130,8 @@
             if (autoPicked.length) showToast("Auto-assigned random open seat(s): " + autoPicked.join(", "));
           }
           window._pendingBookingSeats = finalSeats;
-          window._pendingBookingTrip = selectedTrTrip || (activeDetailsListing.schedule && activeDetailsListing.schedule[0]) || null;
+          const firstS = activeDetailsListing.schedule && activeDetailsListing.schedule[0];
+          window._pendingBookingTrip = selectedTrTrip || (firstS ? { date: firstS.date || "", route: "Malé → Kaashidhoo", dep: firstS.depToIsland || firstS.dep || "07:00" } : null);
         } else {
           window._pendingBookingSeats = null;
           window._pendingBookingTrip = null;
@@ -2500,9 +2507,8 @@
           qty: Number(document.getElementById("bkQty").value) || 1,
           amountMvr: (item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1) * (Number(document.getElementById("bkQty").value) || 1) * (item.priceMvr || 0),
           seats: item.category === "Transport" ? ((window._pendingBookingSeats && window._pendingBookingSeats.length) ? window._pendingBookingSeats : pickRandomOpenSeats(item, Number(document.getElementById("bkQty").value) || 1, [])) : [],
-          tripRoute: item.category === "Transport" ? (window._pendingBookingTrip?.route || item.schedule?.[0]?.route || "Malé Jetty ↔ Kaashidhoo") : "",
-          tripTime: item.category === "Transport" ? (window._pendingBookingTrip?.dep || item.schedule?.[0]?.dep || "08:30") : "",
-          tripArrival: item.category === "Transport" ? (window._pendingBookingTrip?.arr || item.schedule?.[0]?.arr || "") : "",
+          tripRoute: item.category === "Transport" ? (window._pendingBookingTrip?.route || "Malé → Kaashidhoo") : "",
+          tripTime: item.category === "Transport" ? (window._pendingBookingTrip?.dep || item.schedule?.[0]?.depToIsland || item.schedule?.[0]?.dep || "07:00") : "",
           payMethod: document.getElementById("bkPayMethod").value,
           status: "Pending Vendor",
           slipName: "",
@@ -2575,8 +2581,8 @@
         const total = (b.bill && b.bill.totalMvr) ? b.bill.totalMvr : (b.amountMvr || b.unitPriceMvr || 0);
         if (docType === "ticket") {
           const seatListStr = (b.seats && b.seats.length) ? b.seats.join(", ") : `${b.qty || 1} Seat(s)`;
-          const tripTimeStr = b.tripTime || "08:30";
-          const tripRouteStr = b.tripRoute || "Malé Jetty ↔ Kaashidhoo";
+          const tripTimeStr = b.tripTime || "07:00";
+          const tripRouteStr = b.tripRoute || "Malé → Kaashidhoo";
           document.getElementById("cdmTitle").textContent = "Official Speedboat Ticket";
           document.getElementById("cdmBody").innerHTML = `
             <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-700 via-teal-600 to-emerald-600 text-white space-y-3 shadow-lg">

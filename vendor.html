@@ -449,7 +449,7 @@
           <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white">
             <table class="w-full text-left text-[11px]">
               <thead class="bg-slate-50 text-slate-600 font-bold sticky top-0">
-                <tr><th class="px-2 py-1">Date</th><th class="px-2 py-1">Route</th><th class="px-2 py-1">Dep</th><th class="px-2 py-1">Arr</th><th class="px-2 py-1">Del</th></tr>
+                <tr><th class="px-2 py-1">Date</th><th class="px-2 py-1">Malé → Kaashidhoo</th><th class="px-2 py-1">Kaashidhoo → Malé</th><th class="px-2 py-1">Del</th></tr>
               </thead>
               <tbody id="modSchedEditTbody"></tbody>
             </table>
@@ -637,13 +637,13 @@
     let tempSeatConfig = { rows: 6, leftCols: 2, rightCols: 2 };
     let tempTransportSchedule = [];
     let modTempSchedule = [];
-    function build14DaySchedule(startStr, route, dep, arr, count = 14) {
+    function build14DaySchedule(startStr, depToIsland = "07:00", depToMale = "15:00", count = 14) {
       const base = startStr ? new Date(startStr + "T00:00:00") : new Date();
       const rows = [];
       for (let i = 0; i < count; i++) {
         const d = new Date(base.getTime() + i * 86400000);
         const iso = d.toISOString().slice(0, 10);
-        rows.push({ date: iso, route: route || "Malé Jetty ↔ Kaashidhoo", dep: dep || "08:30", arr: arr || "15:00" });
+        rows.push({ date: iso, depToIsland: depToIsland || "07:00", depToMale: depToMale || "15:00" });
       }
       return rows;
     }
@@ -651,9 +651,8 @@
       return rows.map((r, idx) => `
         <tr class="border-b border-slate-100">
           <td class="p-1.5"><input type="date" data-sched-prefix="${prefix}" data-sched-idx="${idx}" data-sched-field="date" value="${r.date || ""}" class="sched-edit-inp w-full px-2 py-1 rounded border border-slate-200 text-[11px] bg-white" /></td>
-          <td class="p-1.5"><input type="text" data-sched-prefix="${prefix}" data-sched-idx="${idx}" data-sched-field="route" value="${escapeHtml(r.route || "")}" class="sched-edit-inp w-full px-2 py-1 rounded border border-slate-200 text-[11px] bg-white" /></td>
-          <td class="p-1.5"><input type="time" data-sched-prefix="${prefix}" data-sched-idx="${idx}" data-sched-field="dep" value="${r.dep || "08:30"}" class="sched-edit-inp w-full px-2 py-1 rounded border border-slate-200 text-[11px] bg-white" /></td>
-          <td class="p-1.5"><input type="time" data-sched-prefix="${prefix}" data-sched-idx="${idx}" data-sched-field="arr" value="${r.arr || "15:00"}" class="sched-edit-inp w-full px-2 py-1 rounded border border-slate-200 text-[11px] bg-white" /></td>
+          <td class="p-1.5"><input type="time" data-sched-prefix="${prefix}" data-sched-idx="${idx}" data-sched-field="depToIsland" value="${r.depToIsland || r.dep || "07:00"}" class="sched-edit-inp w-full px-2 py-1 rounded border border-slate-200 text-[11px] bg-white" /></td>
+          <td class="p-1.5"><input type="time" data-sched-prefix="${prefix}" data-sched-idx="${idx}" data-sched-field="depToMale" value="${r.depToMale || r.arr || "15:00"}" class="sched-edit-inp w-full px-2 py-1 rounded border border-slate-200 text-[11px] bg-white" /></td>
           <td class="p-1.5 text-center"><button type="button" data-sched-del-prefix="${prefix}" data-sched-del="${idx}" class="sched-del-btn px-2 py-1 rounded bg-rose-50 text-rose-700 text-[10px] font-bold hover:bg-rose-100">✕</button></td>
         </tr>
       `).join("");
@@ -852,29 +851,25 @@
         }
 
         if (!tempTransportSchedule.length) {
-          tempTransportSchedule = build14DaySchedule(new Date().toISOString().slice(0, 10), "Malé Jetty ↔ Kaashidhoo", "08:30", "15:00", 14);
+          tempTransportSchedule = build14DaySchedule(new Date().toISOString().slice(0, 10), "07:00", "15:00", 14);
         }
         box.innerHTML = `
           <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="text-xs font-bold text-teal-950">Ferry Schedule (Minimum 14 Days — Editable)</div>
+              <div class="text-xs font-bold text-teal-950">Speedboat Departure Schedule (Min 14 Days — Editable)</div>
               <span id="trSchedCountBadge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${tempTransportSchedule.length >= 14 ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${tempTransportSchedule.length} / 14+ days</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Start Date</label>
                 <input id="trStartDate" type="date" value="${tempTransportSchedule[0]?.date || new Date().toISOString().slice(0, 10)}" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Default Route</label>
-                <input id="trRoute" type="text" value="Malé Jetty ↔ Kaashidhoo" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Malé → Kaashidhoo (Dep)</label>
+                <input id="trDep" type="time" value="07:00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Departure</label>
-                <input id="trDep" type="time" value="08:30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-700 mb-1">Return / Arrival</label>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Kaashidhoo → Malé (Dep)</label>
                 <input id="trArr" type="time" value="15:00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
               </div>
             </div>
@@ -887,9 +882,8 @@
                 <thead class="bg-slate-50 text-slate-600 font-bold sticky top-0">
                   <tr>
                     <th class="px-2 py-1.5">Date</th>
-                    <th class="px-2 py-1.5">Route</th>
-                    <th class="px-2 py-1.5">Departs</th>
-                    <th class="px-2 py-1.5">Arrives</th>
+                    <th class="px-2 py-1.5">Malé → Kaashidhoo Dep</th>
+                    <th class="px-2 py-1.5">Kaashidhoo → Malé Dep</th>
                     <th class="px-2 py-1.5 text-center">Del</th>
                   </tr>
                 </thead>
@@ -1294,8 +1288,8 @@
         const modSchedWrap = document.getElementById("modScheduleWrap");
         if (l.category === "Transport") {
           modTempSchedule = (l.schedule && l.schedule.length >= 14)
-            ? l.schedule.map(r => ({ date: r.date || new Date().toISOString().slice(0, 10), route: r.route || "Malé Jetty ↔ Kaashidhoo", dep: r.dep || "08:30", arr: r.arr || "15:00" }))
-            : build14DaySchedule(new Date().toISOString().slice(0, 10), l.schedule?.[0]?.route || "Malé Jetty ↔ Kaashidhoo", l.schedule?.[0]?.dep || "08:30", l.schedule?.[0]?.arr || "15:00", 14);
+            ? l.schedule.map(r => ({ date: r.date || new Date().toISOString().slice(0, 10), depToIsland: r.depToIsland || r.dep || "07:00", depToMale: r.depToMale || r.arr || "15:00" }))
+            : build14DaySchedule(new Date().toISOString().slice(0, 10), l.schedule?.[0]?.depToIsland || l.schedule?.[0]?.dep || "07:00", l.schedule?.[0]?.depToMale || l.schedule?.[0]?.arr || "15:00", 14);
           document.getElementById("modSchedEditTbody").innerHTML = renderScheduleRowsHtml(modTempSchedule, "mod");
           document.getElementById("modSchedCountBadge").textContent = modTempSchedule.length + " / 14+ days";
           modSchedWrap.classList.remove("hidden");
@@ -1307,7 +1301,7 @@
       document.getElementById("modAddRowBtn").addEventListener("click", () => {
         const last = modTempSchedule[modTempSchedule.length - 1] || {};
         const nextD = last.date ? new Date(new Date(last.date + "T00:00:00").getTime() + 86400000).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
-        modTempSchedule.push({ date: nextD, route: last.route || "Malé Jetty ↔ Kaashidhoo", dep: last.dep || "08:30", arr: last.arr || "15:00" });
+        modTempSchedule.push({ date: nextD, depToIsland: last.depToIsland || "07:00", depToMale: last.depToMale || "15:00" });
         document.getElementById("modSchedEditTbody").innerHTML = renderScheduleRowsHtml(modTempSchedule, "mod");
         document.getElementById("modSchedCountBadge").textContent = modTempSchedule.length + " / 14+ days";
       });
@@ -1336,18 +1330,17 @@
         }
         if (e.target.id === "trGen14Btn") {
           const st = document.getElementById("trStartDate")?.value || new Date().toISOString().slice(0, 10);
-          const rt = document.getElementById("trRoute")?.value || "Malé Jetty ↔ Kaashidhoo";
-          const dp = document.getElementById("trDep")?.value || "08:30";
+          const dp = document.getElementById("trDep")?.value || "07:00";
           const ar = document.getElementById("trArr")?.value || "15:00";
-          tempTransportSchedule = build14DaySchedule(st, rt, dp, ar, 14);
+          tempTransportSchedule = build14DaySchedule(st, dp, ar, 14);
           document.getElementById("trSchedEditTbody").innerHTML = renderScheduleRowsHtml(tempTransportSchedule, "pub");
           document.getElementById("trSchedCountBadge").textContent = tempTransportSchedule.length + " / 14+ days";
-          showToast("Generated 14-day ferry schedule.");
+          showToast("Generated 14-day speedboat departure schedule.");
         }
         if (e.target.id === "trAddRowBtn") {
           const last = tempTransportSchedule[tempTransportSchedule.length - 1] || {};
           const nextD = last.date ? new Date(new Date(last.date + "T00:00:00").getTime() + 86400000).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
-          tempTransportSchedule.push({ date: nextD, route: last.route || "Malé Jetty ↔ Kaashidhoo", dep: last.dep || "08:30", arr: last.arr || "15:00" });
+          tempTransportSchedule.push({ date: nextD, depToIsland: last.depToIsland || "07:00", depToMale: last.depToMale || "15:00" });
           document.getElementById("trSchedEditTbody").innerHTML = renderScheduleRowsHtml(tempTransportSchedule, "pub");
           document.getElementById("trSchedCountBadge").textContent = tempTransportSchedule.length + " / 14+ days";
         }
@@ -1647,9 +1640,10 @@
             showToast("Please enter at least 14 days in the ferry schedule before publishing.");
             return;
           }
-          const dep = tempTransportSchedule[0]?.dep || (document.getElementById("trDep") ? document.getElementById("trDep").value : "08:30");
+          const d1 = tempTransportSchedule[0]?.depToIsland || "07:00";
+          const d2 = tempTransportSchedule[0]?.depToMale || "15:00";
           const totSeats = tempSeatConfig.rows * (tempSeatConfig.leftCols + tempSeatConfig.rightCols);
-          summary = `${tempTransportSchedule.length}-Day Schedule • Departs ${dep} • ${totSeats - tempBookedSeats.length} Available / ${tempBookedSeats.length} Booked Seats`;
+          summary = `${tempTransportSchedule.length}-Day Schedule • Malé→Kaashidhoo ${d1} • Kaashidhoo→Malé ${d2} • ${totSeats - tempBookedSeats.length} Available Seats`;
           fallbackImg = SAMPLE_IMGS.boat;
         } else if (cat === "Rentals") {
           summary = `${tempBikeDates.length} Booked Dates • Island Tour Video Ready`;
