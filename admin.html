@@ -256,93 +256,135 @@
       </div>
     </section>
 
-    <!-- TAB 6: Customer Home Page Customizer -->
+    <!-- TAB 6: Customer Home Page Visual Card Editor -->
     <section id="tab-homeeditor" class="tab-panel panel-animate hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-extrabold text-slate-900">Customize Customer Home Page</h2>
-            <p class="text-xs text-slate-500">Edit the hero intro, Kaashidhoo bio, 4 service cards, and Kaashidhoo Views photos shown to visitors before sign-in.</p>
-          </div>
-          <button id="saveHomePageBtn" type="button" class="hud-btn px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold shadow-sm">Save Home Page</button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Hero Location Badge</label>
-            <input id="hpHeroBadge" type="text" placeholder="Kaafu Atoll • Maldives" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">About Kaashidhoo Title</label>
-            <input id="hpBioTitle" type="text" placeholder="About Kaashidhoo" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-          </div>
-        </div>
-
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Hero Headline</label>
-          <input id="hpHeroTitle" type="text" placeholder="Welcome to Explore Kaashidhoo — your local island booking platform." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          <h2 class="text-base font-extrabold text-slate-900">Visual Home Page Card Editor</h2>
+          <p class="text-xs text-slate-500">Edit each card directly below—it mirrors the exact customer home page layout.</p>
         </div>
+        <button id="saveHomePageBtn" type="button" class="hud-btn px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold shadow-md">Save &amp; Publish Home Page</button>
+      </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Hero Intro / Subtitle</label>
-          <textarea id="hpHeroSubtitle" rows="2" placeholder="Discover Kaashidhoo in Kaafu Atoll, Maldives..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">About Kaashidhoo Bio</label>
-          <textarea id="hpBioText" rows="3" placeholder="Write the introduction & bio of Kaashidhoo..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
-        </div>
-
-        <div class="pt-2 border-t border-slate-100 space-y-2.5">
-          <div class="text-xs font-extrabold text-slate-800">4 Service Cards</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <input id="hpSvc1Title" type="text" placeholder="🏡 Guesthouses" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
-              <input id="hpSvc1Desc" type="text" placeholder="Local stays & island villas" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <input id="hpSvc2Title" type="text" placeholder="🚤 Speedboats" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
-              <input id="hpSvc2Desc" type="text" placeholder="Malé ↔ Kaashidhoo transfers" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <input id="hpSvc3Title" type="text" placeholder="🤿 Excursions" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
-              <input id="hpSvc3Desc" type="text" placeholder="Reef snorkeling & sandbanks" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
-            </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-              <input id="hpSvc4Title" type="text" placeholder="🛵 Bike Rentals" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold bg-white" />
-              <input id="hpSvc4Desc" type="text" placeholder="Scooters & island delivery" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
-            </div>
+      <!-- Visual Home Page Mirror Container -->
+      <div class="rounded-3xl border-2 border-slate-300 bg-slate-50 overflow-hidden shadow-lg">
+        <!-- Card 1: Hero Banner Card -->
+        <div class="relative bg-teal-950 text-white p-6 sm:p-8 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-teal-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <input id="hpHeroBadge" type="text" value="Kaafu Atoll • Maldives" class="bg-white/10 border border-white/20 rounded-lg px-2.5 py-1 text-xs font-semibold text-teal-100 focus:outline-none focus:border-teal-400" />
+            </span>
+            <span class="px-2.5 py-0.5 rounded-full bg-white/10 text-[10px] font-bold text-teal-200">Hero Card</span>
+          </div>
+          <input id="hpHeroTitle" type="text" value="Welcome to Explore Kaashidhoo — your local island booking platform." class="w-full bg-white/10 border border-white/20 rounded-xl px-3.5 py-2.5 text-xl sm:text-2xl font-extrabold text-white placeholder-teal-200/60 focus:outline-none focus:border-teal-400" />
+          <textarea id="hpHeroSubtitle" rows="2" class="w-full bg-white/10 border border-white/20 rounded-xl px-3.5 py-2 text-sm text-teal-100 placeholder-teal-200/60 focus:outline-none focus:border-teal-400">Discover Kaashidhoo in Kaafu Atoll, Maldives. Book verified local guesthouses, scheduled speedboats, island excursions, and scooter rentals—and chat directly with island operators.</textarea>
+          <div class="flex flex-wrap items-center gap-2 pt-1 opacity-85 pointer-events-none">
+            <span class="px-4 py-2 rounded-xl bg-teal-500 text-slate-950 font-extrabold text-xs">Sign In</span>
+            <span class="px-4 py-2 rounded-xl bg-white text-slate-900 font-extrabold text-xs">Sign Up / Register</span>
+            <span class="px-4 py-2 rounded-xl bg-white/15 border border-white/25 text-white font-semibold text-xs">Preview Listings</span>
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-100 space-y-2.5">
-          <div class="text-xs font-extrabold text-slate-800">Kaashidhoo Views Gallery (Upload Images &amp; Edit Captions)</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <img id="hpViewPreview1" class="hidden w-full h-32 object-cover rounded-lg border border-slate-200 bg-white" alt="View 1" />
-              <input id="hpViewFile1" type="file" accept="image/*" class="hp-view-file w-full text-xs text-slate-600" data-slot="1" />
-              <input id="hpViewCap1" type="text" placeholder="Palm-Lined Island Stays" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+        <div class="p-5 sm:p-6 space-y-6">
+          <!-- Card 2: About Kaashidhoo & Services Card -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[11px] font-bold border border-teal-200">About &amp; Services Card</span>
+              <div class="flex gap-1.5 opacity-80 pointer-events-none">
+                <span class="px-3 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Sign In</span>
+                <span class="px-3 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold">Sign Up</span>
+                <span class="px-3 py-1 rounded-lg bg-slate-100 text-slate-800 text-[11px] font-bold">Preview Listings</span>
+              </div>
             </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <img id="hpViewPreview2" class="hidden w-full h-32 object-cover rounded-lg border border-slate-200 bg-white" alt="View 2" />
-              <input id="hpViewFile2" type="file" accept="image/*" class="hp-view-file w-full text-xs text-slate-600" data-slot="2" />
-              <input id="hpViewCap2" type="text" placeholder="Turquoise Lagoon & Harbour" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            <input id="hpBioTitle" type="text" value="About Kaashidhoo" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-lg font-extrabold text-slate-900" />
+            <textarea id="hpBioText" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-slate-600 leading-relaxed">Situated 86.4 km north of Malé at 4.96° N, 73.46° E, Kaashidhoo is one of the largest inhabited islands in Kaafu Atoll (276.80 ha, population ~2,528). Famous across the Maldives for its lush coconut groves, fertile island farms, turquoise lagoon, and vibrant coral reefs, Kaashidhoo offers an authentic local-island escape.</textarea>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-200 space-y-1.5">
+                <input id="hpSvc1Title" type="text" value="🏡 Guesthouses" class="w-full px-2 py-1 rounded-lg border border-teal-200 text-xs font-extrabold text-teal-900 bg-white" />
+                <input id="hpSvc1Desc" type="text" value="Local stays &amp; island villas" class="w-full px-2 py-1 rounded-lg border border-teal-200 text-[11px] text-slate-600 bg-white" />
+              </div>
+              <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-200 space-y-1.5">
+                <input id="hpSvc2Title" type="text" value="🚤 Speedboats" class="w-full px-2 py-1 rounded-lg border border-blue-200 text-xs font-extrabold text-blue-900 bg-white" />
+                <input id="hpSvc2Desc" type="text" value="Malé ↔ Kaashidhoo transfers" class="w-full px-2 py-1 rounded-lg border border-blue-200 text-[11px] text-slate-600 bg-white" />
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1.5">
+                <input id="hpSvc3Title" type="text" value="🤿 Excursions" class="w-full px-2 py-1 rounded-lg border border-amber-200 text-xs font-extrabold text-amber-900 bg-white" />
+                <input id="hpSvc3Desc" type="text" value="Reef snorkeling &amp; sandbanks" class="w-full px-2 py-1 rounded-lg border border-amber-200 text-[11px] text-slate-600 bg-white" />
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1.5">
+                <input id="hpSvc4Title" type="text" value="🛵 Bike Rentals" class="w-full px-2 py-1 rounded-lg border border-emerald-200 text-xs font-extrabold text-emerald-900 bg-white" />
+                <input id="hpSvc4Desc" type="text" value="Scooters &amp; island delivery" class="w-full px-2 py-1 rounded-lg border border-emerald-200 text-[11px] text-slate-600 bg-white" />
+              </div>
             </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <img id="hpViewPreview3" class="hidden w-full h-32 object-cover rounded-lg border border-slate-200 bg-white" alt="View 3" />
-              <input id="hpViewFile3" type="file" accept="image/*" class="hp-view-file w-full text-xs text-slate-600" data-slot="3" />
-              <input id="hpViewCap3" type="text" placeholder="Coral Reef & Excursion Waters" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+          </div>
+
+          <!-- Card 3: Kaashidhoo Views Gallery Cards -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Kaashidhoo Views</h3>
+                <p class="text-xs text-slate-500">Upload photos and edit captions for each view card.</p>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Views Cards (4)</span>
             </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
-              <img id="hpViewPreview4" class="hidden w-full h-32 object-cover rounded-lg border border-slate-200 bg-white" alt="View 4" />
-              <input id="hpViewFile4" type="file" accept="image/*" class="hp-view-file w-full text-xs text-slate-600" data-slot="4" />
-              <input id="hpViewCap4" type="text" placeholder="Island Scooter Trails" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 flex flex-col">
+                <img id="hpViewPreview1" class="hidden w-full h-44 object-cover" alt="View 1" />
+                <div class="p-3 bg-white space-y-2 mt-auto">
+                  <input id="hpViewCap1" type="text" value="Palm-Lined Island Stays" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800" />
+                  <input id="hpViewFile1" type="file" accept="image/*" class="hp-view-file w-full text-[11px] text-slate-600" data-slot="1" />
+                </div>
+              </div>
+              <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 flex flex-col">
+                <img id="hpViewPreview2" class="hidden w-full h-44 object-cover" alt="View 2" />
+                <div class="p-3 bg-white space-y-2 mt-auto">
+                  <input id="hpViewCap2" type="text" value="Turquoise Lagoon &amp; Harbour" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800" />
+                  <input id="hpViewFile2" type="file" accept="image/*" class="hp-view-file w-full text-[11px] text-slate-600" data-slot="2" />
+                </div>
+              </div>
+              <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 flex flex-col">
+                <img id="hpViewPreview3" class="hidden w-full h-44 object-cover" alt="View 3" />
+                <div class="p-3 bg-white space-y-2 mt-auto">
+                  <input id="hpViewCap3" type="text" value="Coral Reef &amp; Excursion Waters" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800" />
+                  <input id="hpViewFile3" type="file" accept="image/*" class="hp-view-file w-full text-[11px] text-slate-600" data-slot="3" />
+                </div>
+              </div>
+              <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 flex flex-col">
+                <img id="hpViewPreview4" class="hidden w-full h-44 object-cover" alt="View 4" />
+                <div class="p-3 bg-white space-y-2 mt-auto">
+                  <input id="hpViewCap4" type="text" value="Island Scooter Trails" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-800" />
+                  <input id="hpViewFile4" type="file" accept="image/*" class="hp-view-file w-full text-[11px] text-slate-600" data-slot="4" />
+                </div>
+              </div>
             </div>
+          </div>
+
+          
+          <!-- Card 3B: Dynamic Editable Home Page Cards (Add / Edit / Reorder / Remove) -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Custom Home Page Cards</h3>
+                <p class="text-xs text-slate-500">Add, edit, reorder, or remove custom info/promo/photo cards shown on the customer home page.</p>
+              </div>
+              <button id="addHpCardBtn" type="button" class="hud-btn px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">+ Add Card</button>
+            </div>
+            <div id="hpCustomCardsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+          </div>
+
+          <!-- Card 4: Listed Local Vendors Preview Card -->
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 shadow-sm space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-base font-extrabold text-slate-900">Listed Local Vendors (Auto-Synced from Verified Vendors)</h3>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Auto Card</span>
+            </div>
+            <p class="text-xs text-slate-500">All approved vendors and their bios from the <strong>Vendor KYC &amp; 360°</strong> tab automatically appear here on the customer home page.</p>
+            <div id="hpVendorsPreviewGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2"></div>
           </div>
         </div>
       </div>
     </section>
-
   </main>
   </div>
 
@@ -798,7 +840,7 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       renderCustomers();
-      renderVendors();
+      renderVendors(); if (typeof renderHpVendorsPreview === "function") renderHpVendorsPreview();
       renderAdminBookings();
 
       document.getElementById("seedFirestoreBtn").addEventListener("click", async () => {
@@ -1358,6 +1400,46 @@
       
       // Home Page Customizer State & Handlers
       const hpImages = { 1: "", 2: "", 3: "", 4: "" };
+      let hpCustomCards = [];
+      function renderHpCustomCards() {
+        const list = document.getElementById("hpCustomCardsList");
+        if (!list) return;
+        if (!hpCustomCards.length) {
+          list.innerHTML = `<div class="col-span-full p-4 rounded-xl border border-dashed border-slate-300 text-center text-xs text-slate-400">No custom cards yet. Click <strong>+ Add Card</strong> to create a new card for the customer home page.</div>`;
+          return;
+        }
+        list.innerHTML = hpCustomCards.map((c, i) => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2.5 flex flex-col">
+            <div class="flex items-center justify-between gap-2">
+              <input type="text" data-hpc-field="badge" data-hpc-idx="${i}" value="${escapeHtml(c.badge || "")}" placeholder="Badge (e.g. Island Tip)" class="hpc-input px-2.5 py-1 rounded-lg border border-slate-200 text-[11px] font-bold bg-white w-36" />
+              <div class="flex items-center gap-1">
+                <button type="button" data-hpc-up="${i}" class="hpc-up-btn px-2 py-1 rounded bg-white border border-slate-200 text-[10px] font-bold">↑</button>
+                <button type="button" data-hpc-down="${i}" class="hpc-down-btn px-2 py-1 rounded bg-white border border-slate-200 text-[10px] font-bold">↓</button>
+                <button type="button" data-hpc-del="${i}" class="hpc-del-btn px-2 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">Delete</button>
+              </div>
+            </div>
+            ${c.image ? `<img src="${c.image}" alt="Card photo" class="w-full h-36 object-cover rounded-lg border border-slate-200 bg-white" />` : ""}
+            <input type="file" accept="image/*" data-hpc-file="${i}" class="hpc-file-input text-[11px] text-slate-600" />
+            <input type="text" data-hpc-field="title" data-hpc-idx="${i}" value="${escapeHtml(c.title || "")}" placeholder="Card Title" class="hpc-input w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-extrabold bg-white" />
+            <textarea rows="2" data-hpc-field="body" data-hpc-idx="${i}" placeholder="Card description..." class="hpc-input w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">${escapeHtml(c.body || "")}</textarea>
+          </div>
+        `).join("");
+      }
+      function renderHpVendorsPreview() {
+        const g = document.getElementById("hpVendorsPreviewGrid");
+        if (!g) return;
+        const ver = vendors.filter(v => v.status === "verified" || v.verificationStatus === "verified");
+        g.innerHTML = ver.length ? ver.map(v => `
+          <div class="p-3 rounded-xl border border-slate-200 bg-slate-50 flex items-start gap-2.5">
+            ${v.logoDataUrl ? `<img src="${v.logoDataUrl}" class="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0" />` : `<div class="w-10 h-10 rounded-lg bg-teal-600 text-white font-bold flex items-center justify-center shrink-0">${escapeHtml((v.bizName || "V").charAt(0))}</div>`}
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold text-slate-900">${escapeHtml(v.bizName || "Vendor")}</div>
+              <div class="text-[11px] text-slate-600 line-clamp-2">${escapeHtml(v.bio || "Verified local operator in Kaashidhoo.")}</div>
+            </div>
+          </div>
+        `).join("") : `<div class="col-span-full text-xs text-slate-400">No verified vendors yet.</div>`;
+      }
+      renderHpCustomCards();
       function compressHpImg(file, maxW = 720, quality = 0.7) {
         return new Promise(resolve => {
           const reader = new FileReader();
@@ -1417,8 +1499,47 @@
               if (prev) { prev.src = vw.image; prev.classList.remove("hidden"); }
             }
           });
+          if (Array.isArray(d.customCards)) {
+            hpCustomCards = d.customCards;
+            renderHpCustomCards();
+          }
+          renderHpVendorsPreview();
         }).catch(() => {});
       }
+      document.getElementById("addHpCardBtn")?.addEventListener("click", () => {
+        hpCustomCards.push({ id: "card-" + Date.now(), badge: "Highlight", title: "New Kaashidhoo Highlight", body: "Write card details here...", image: "" });
+        renderHpCustomCards();
+      });
+      document.getElementById("hpCustomCardsList")?.addEventListener("input", e => {
+        const inp = e.target.closest(".hpc-input");
+        if (inp) {
+          const i = Number(inp.dataset.hpcIdx);
+          if (hpCustomCards[i]) hpCustomCards[i][inp.dataset.hpcField] = inp.value;
+        }
+      });
+      document.getElementById("hpCustomCardsList")?.addEventListener("change", async e => {
+        const finp = e.target.closest(".hpc-file-input");
+        if (finp && finp.files && finp.files[0]) {
+          const i = Number(finp.dataset.hpcFile);
+          const url = await compressHpImg(finp.files[0], 720, 0.7);
+          if (url && hpCustomCards[i]) { hpCustomCards[i].image = url; renderHpCustomCards(); }
+        }
+      });
+      document.getElementById("hpCustomCardsList")?.addEventListener("click", e => {
+        const del = e.target.closest(".hpc-del-btn");
+        if (del) { hpCustomCards.splice(Number(del.dataset.hpcDel), 1); renderHpCustomCards(); return; }
+        const up = e.target.closest(".hpc-up-btn");
+        if (up) {
+          const i = Number(up.dataset.hpcUp);
+          if (i > 0) { [hpCustomCards[i-1], hpCustomCards[i]] = [hpCustomCards[i], hpCustomCards[i-1]]; renderHpCustomCards(); }
+          return;
+        }
+        const dn = e.target.closest(".hpc-down-btn");
+        if (dn) {
+          const i = Number(dn.dataset.hpcDown);
+          if (i < hpCustomCards.length - 1) { [hpCustomCards[i+1], hpCustomCards[i]] = [hpCustomCards[i], hpCustomCards[i+1]]; renderHpCustomCards(); }
+        }
+      });
       document.getElementById("saveHomePageBtn")?.addEventListener("click", async () => {
         if (!fbDb) { showToast("Firebase not ready."); return; }
         const payload = {
@@ -1435,6 +1556,7 @@
             image: hpImages[n] || "",
             caption: (document.getElementById("hpViewCap" + n + " ")?.value || document.getElementById("hpViewCap" + n)?.value || "").trim()
           })),
+          customCards: hpCustomCards,
           updatedAt: Date.now()
         };
         try {
