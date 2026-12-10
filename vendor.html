@@ -160,7 +160,7 @@
           <div id="statChats" class="text-2xl font-extrabold text-teal-700 mt-1">1</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4">
-          <div class="text-[11px] font-semibold text-slate-500 uppercase">Stage 2 Confirmed</div>
+          <div class="text-[11px] font-semibold text-slate-500 uppercase">Confirmed &amp; Paid</div>
           <div id="statConfirmed" class="text-2xl font-extrabold text-emerald-700 mt-1">0</div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4">
@@ -696,11 +696,11 @@
     function updateStats() {
       document.getElementById("statIncoming").textContent = String(vendorBookings.filter(b => b.status === "Pending Vendor").length);
       document.getElementById("statChats").textContent = String(vendorBookings.filter(b => b.status === "Chat Open" || b.status === "Slip Uploaded").length);
-      document.getElementById("statConfirmed").textContent = String(vendorBookings.filter(b => b.status === "Stage 2 Confirmed").length);
+      document.getElementById("statConfirmed").textContent = String(vendorBookings.filter(b => b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed").length);
       document.getElementById("statListings").textContent = String(vendorListings.length);
       document.getElementById("pendingCountBadge").textContent = String(vendorBookings.length);
 
-      const confirmed = vendorBookings.filter(b => b.status === "Stage 2 Confirmed");
+      const confirmed = vendorBookings.filter(b => b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed");
       const bankSum = confirmed.filter(b => b.payMethod === "Bank Transfer").reduce((s, b) => s + (b.amountMvr || 0), 0);
       const arrSum = confirmed.filter(b => b.payMethod === "Pay on Arrival").reduce((s, b) => s + (b.amountMvr || 0), 0);
       document.getElementById("earnBank").textContent = bankSum.toLocaleString() + " MVR";
@@ -965,7 +965,7 @@
       list.innerHTML = vendorBookings.map(b => {
         const isClosed = b.status === "Rejected" || b.status === "Cancelled";
         const badge =
-          b.status === "Stage 2 Confirmed" ? "bg-emerald-100 text-emerald-800" :
+          (b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed") ? "bg-emerald-100 text-emerald-800" :
           isClosed ? "bg-rose-100 text-rose-800" :
           b.status === "Pending Vendor" ? "bg-amber-100 text-amber-800" :
           "bg-blue-100 text-blue-800";
@@ -1012,13 +1012,7 @@
                  <input type="text" data-vchat-input="${escapeHtml(b.id)}" placeholder="Reply to customer..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
                  <button type="button" data-vsend-chat="${escapeHtml(b.id)}" class="vsend-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">Send</button>
                </div>
-               ${!b.vendorSigned ? `
-                 <div class="pt-2 border-t border-slate-200 space-y-2">
-                   <div class="text-xs font-bold text-slate-800">Stage 2 Vendor Digital Signature</div>
-                   <canvas data-vsig="${escapeHtml(b.id)}" width="360" height="75" class="vsig-canvas w-full h-20 bg-white border border-slate-300 rounded-lg touch-none"></canvas>
-                   <button type="button" data-vsign-btn="${escapeHtml(b.id)}" class="vconfirm-sig-btn px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Sign &amp; Confirm Stage 2</button>
-                 </div>
-               ` : `<div class="text-xs font-bold text-emerald-700">✓ Stage 2 Vendor Signature Confirmed</div>`}
+
              </div>`;
 
         const isVExpanded = activeVendorBookingId === b.id;
@@ -1053,7 +1047,7 @@
                 ` : ""}
               </div>
               <div class="flex items-center gap-1.5">
-                ${b.status !== "Stage 2 Confirmed" && !isClosed ? `<span class="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Expires in ${Math.floor((b.expiresMins || 120)/60)}h ${(b.expiresMins || 120)%60}m</span>` : ""}
+                ${b.status !== "Confirmed & Paid" && b.status !== "Confirmed & Paid" && b.status !== "Stage 2 Confirmed" && !isClosed ? `<span class="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Expires in ${Math.floor((b.expiresMins || 120)/60)}h ${(b.expiresMins || 120)%60}m</span>` : ""}
                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${b.status}</span>
                 ${b.status !== "Stage 2 Confirmed" ? `<button type="button" data-release-id="${escapeHtml(b.id)}" class="release-slot-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold">Cancel / Release</button>` : ""}
               </div>
@@ -1064,25 +1058,7 @@
         `;
       }).join("");
 
-      list.querySelectorAll(".vsig-canvas").forEach(canvas => {
-        const ctx = canvas.getContext("2d");
-        ctx.strokeStyle = "#0f172a";
-        ctx.lineWidth = 2;
-        let drawing = false;
-        canvas.addEventListener("pointerdown", e => {
-          drawing = true;
-          const r = canvas.getBoundingClientRect();
-          ctx.beginPath();
-          ctx.moveTo((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height));
-        });
-        canvas.addEventListener("pointermove", e => {
-          if (!drawing) return;
-          const r = canvas.getBoundingClientRect();
-          ctx.lineTo((e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height));
-          ctx.stroke();
-        });
-        window.addEventListener("pointerup", () => { drawing = false; });
-      });
+
       updateStats();
     }
 
@@ -2031,17 +2007,7 @@
             renderVendorBookings();
           }
         }
-        const signBtn = e.target.closest(".vconfirm-sig-btn");
-        if (signBtn) {
-          const b = vendorBookings.find(x => x.id === signBtn.dataset.vsignBtn);
-          if (b) {
-            b.vendorSigned = true;
-            b.status = "Stage 2 Confirmed";
-            syncVendorBk(b);
-            renderVendorBookings();
-            showToast("Stage 2 Vendor Signature confirmed for " + b.id + "!");
-          }
-        }
+
       });
     });
   </script>

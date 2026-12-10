@@ -186,19 +186,29 @@
 
       </div>
 
-      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-xl leading-snug">
-        Stays, speedboats &amp; island experiences in Kaashidhoo.
+      <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight max-w-2xl leading-snug">
+        Welcome to Explore Kaashidhoo — your local island booking platform.
       </h1>
-      <p class="mt-2 text-sm text-teal-100/85 max-w-lg">
-        Verified local operators. Complete quick KYC to book directly and chat with vendors.
+      <p class="mt-2 text-sm text-teal-100/90 max-w-xl leading-relaxed">
+        Discover Kaashidhoo in Kaafu Atoll, Maldives. Book verified local guesthouses, scheduled speedboats, island excursions, and scooter rentals—and chat directly with island operators.
       </p>
 
       <div class="mt-5 flex flex-wrap items-center gap-2.5">
-        <a href="#listingsSection" class="hud-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs sm:text-sm shadow-lg shadow-teal-950/30">
+        <div id="heroAuthBtns" class="flex flex-wrap items-center gap-2.5">
+          <button id="heroSignInBtn" type="button" class="hud-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-teal-950/30">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Sign In</span>
+          </button>
+          <button id="heroSignUpBtn" type="button" class="hud-btn inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-teal-50 font-extrabold text-xs sm:text-sm shadow-lg">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Sign Up / Register</span>
+          </button>
+        </div>
+        <a href="#listingsSection" class="hud-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white font-semibold text-xs sm:text-sm">
           <i data-lucide="compass" class="w-4 h-4"></i>
           <span>Browse Listings</span>
         </a>
-        <button id="heroMapBtn" type="button" class="hud-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white font-semibold text-xs sm:text-sm">
+        <button id="heroMapBtn" type="button" class="hud-btn inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white font-semibold text-xs sm:text-sm">
           <i data-lucide="map-pin" class="w-4 h-4"></i>
           <span>Open 360° Island Map</span>
         </button>
@@ -227,6 +237,38 @@
 
   <!-- Main Content -->
   <main id="listingsSection" class="max-w-5xl mx-auto px-4 pt-6 relative z-10">
+    <!-- Introduction & Services Available on Explore Kaashidhoo -->
+    <section id="servicesIntroSection" class="mb-6 rounded-2xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Services Available on Explore Kaashidhoo</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Sign in or register to unlock direct bookings, bank slip or cash payments, and live vendor chat.</p>
+        </div>
+        <div id="introAuthBtns" class="flex items-center gap-2 shrink-0">
+          <button id="introSignInBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Sign In</button>
+          <button id="introSignUpBtn" type="button" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold transition">Sign Up</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <div class="p-3 rounded-xl bg-teal-50/70 border border-teal-100">
+          <div class="text-xs font-extrabold text-teal-900">🏡 Guesthouses</div>
+          <p class="text-[11px] text-slate-600 mt-1">Island stays &amp; rooms with check-in/out booking.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+          <div class="text-xs font-extrabold text-blue-900">🚤 Speedboats</div>
+          <p class="text-[11px] text-slate-600 mt-1">Malé ↔ Kaashidhoo trips &amp; seat selection.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100">
+          <div class="text-xs font-extrabold text-amber-900">🤿 Excursions</div>
+          <p class="text-[11px] text-slate-600 mt-1">Snorkeling, sandbanks, fishing &amp; island tours.</p>
+        </div>
+        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+          <div class="text-xs font-extrabold text-emerald-900">🛵 Bike Rentals</div>
+          <p class="text-[11px] text-slate-600 mt-1">Scooters &amp; bicycles with island delivery.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- Slim Verification Status Strip -->
     <div id="statusBanner" class="mb-6 rounded-xl bg-white border border-slate-200/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5">
@@ -559,7 +601,7 @@
     </div>
   </div>
 
-  <!-- My Bookings, Live Chat & Stage 2 Signature Modal -->
+  <!-- My Bookings & Live Chat Modal -->
   <div id="myBookingsModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="modal-panel bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
       <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
@@ -753,6 +795,11 @@
       const btn = document.getElementById("statusActionBtn");
       const iconWrap = document.getElementById("statusIconWrap");
 
+      const heroAuthBtns = document.getElementById("heroAuthBtns");
+      const introAuthBtns = document.getElementById("introAuthBtns");
+      if (heroAuthBtns) heroAuthBtns.classList.toggle("hidden", !!userAccount.signedIn);
+      if (introAuthBtns) introAuthBtns.classList.toggle("hidden", !!userAccount.signedIn);
+
       if (!userAccount.signedIn) {
         navLabel.textContent = "Sign In / Register";
         title.textContent = "Guest Browsing Mode";
@@ -774,7 +821,7 @@
       } else {
         navLabel.textContent = userAccount.name.split(" ")[0] + " ✓";
         title.textContent = "Verified Customer Account";
-        sub.textContent = "You can submit booking requests, chat with Kaashidhoo vendors, and sign Stage 2 confirmations.";
+        sub.textContent = "You can submit booking requests, and chat with Kaashidhoo vendors.";
         btn.textContent = "Account";
         iconWrap.className = "w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0";
       }
@@ -1123,7 +1170,7 @@
         : "py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition";
     }
 
-    function openAuthModal() {
+    function openAuthModal(preferredTab) {
       document.getElementById("authModal").classList.remove("hidden");
       if (userAccount.signedIn) {
         document.getElementById("authModeTabs").classList.add("hidden");
@@ -1152,7 +1199,7 @@
       } else {
         document.getElementById("authModeTabs").classList.remove("hidden");
         document.getElementById("accountView").classList.add("hidden");
-        switchAuthTab(authMode);
+        switchAuthTab(preferredTab === "register" ? "register" : (preferredTab === "signin" ? "signin" : authMode));
       }
     }
 
@@ -1210,7 +1257,7 @@
       document.getElementById("bookingModal").classList.remove("hidden");
     }
 
-    // My Bookings & Live Chat + Stage 2 Signature
+    // My Bookings & Live Chat
     let activeCustomerBookingId = null;
     function renderMyBookings() {
       const list = document.getElementById("myBookingsList");
@@ -1322,11 +1369,11 @@
 
           const finalPasses = isDone ? `
             <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
-              <div class="text-xs font-extrabold text-emerald-800">✓ Booking Confirmed! Your documents are ready:</div>
+              <div class="text-xs font-extrabold text-emerald-800">✓ Booking Confirmed! Your document is ready:</div>
               <div class="flex flex-wrap gap-2">
-                <button type="button" data-doc-type="invoice" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold">Auto Invoice</button>
-                ${b.category === "Guesthouses" ? `<button type="button" data-doc-type="room" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-teal-600 text-white text-xs font-bold">Room Booking Bill</button>` : ""}
-                ${b.category === "Transport" ? `<button type="button" data-doc-type="ticket" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">Boat Ticket</button>` : ""}
+                ${b.category === "Transport"
+                  ? `<button type="button" data-doc-type="ticket" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">View Boat Ticket</button>`
+                  : `<button type="button" data-doc-type="invoice" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold">View Booking Invoice</button>`}
               </div>
             </div>` : "";
 
@@ -1401,7 +1448,30 @@
       const body = document.getElementById("detailsBody");
 
       if (item.category === "Guesthouses") {
+        const extraGhPhotos = (item.gallery || []).filter(u => u && !Object.values(item.areaPhotos || {}).includes(u));
         body.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-slate-800 mb-2">Property Photos (Tap any photo to zoom)</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <div class="text-[11px] font-semibold text-slate-600 mb-1">Exterior</div>
+                <img src="${(item.areaPhotos && item.areaPhotos.exterior) || item.coverImage || ""}" alt="Exterior" class="det-zoom-img cursor-zoom-in w-full h-36 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold text-slate-600 mb-1">Lobby</div>
+                <img src="${(item.areaPhotos && item.areaPhotos.lobby) || item.coverImage || ""}" alt="Lobby" class="det-zoom-img cursor-zoom-in w-full h-36 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold text-slate-600 mb-1">Room</div>
+                <img src="${(item.areaPhotos && item.areaPhotos.room) || item.coverImage || ""}" alt="Room" class="det-zoom-img cursor-zoom-in w-full h-36 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />
+              </div>
+              <div>
+                <div class="text-[11px] font-semibold text-slate-600 mb-1">Bathroom</div>
+                <img src="${(item.areaPhotos && item.areaPhotos.bathroom) || item.coverImage || ""}" alt="Bathroom" class="det-zoom-img cursor-zoom-in w-full h-36 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />
+              </div>
+            </div>
+            ${extraGhPhotos.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mt-2.5">${extraGhPhotos.map(p => `<img src="${p}" alt="Property Photo" class="det-zoom-img cursor-zoom-in w-full h-28 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />`).join("")}</div>` : ""}
+          </div>
           <div class="grid grid-cols-3 gap-3 text-center">
             <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
               <div class="text-lg font-extrabold text-slate-900">${item.totalRooms}</div>
@@ -1441,27 +1511,6 @@
             <div class="text-xs font-bold text-slate-800 mb-1">About this Guesthouse</div>
             <p class="text-sm text-slate-600 leading-relaxed">${item.bio}</p>
           </div>
-          <div>
-            <div class="text-xs font-bold text-slate-800 mb-2">Property Photos (Exterior, Lobby, Room &amp; Bathroom • Up to 10 Photos)</div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <div class="text-[11px] font-semibold text-slate-600 mb-1">Exterior</div>
-                <img src="${item.areaPhotos.exterior}" alt="Exterior" class="det-zoom-img cursor-zoom-in w-full h-32 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />
-              </div>
-              <div>
-                <div class="text-[11px] font-semibold text-slate-600 mb-1">Lobby</div>
-                <img src="${item.areaPhotos.lobby}" alt="Lobby" class="det-zoom-img cursor-zoom-in w-full h-32 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />
-              </div>
-              <div>
-                <div class="text-[11px] font-semibold text-slate-600 mb-1">Room</div>
-                <img src="${item.areaPhotos.room}" alt="Room" class="det-zoom-img cursor-zoom-in w-full h-32 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />
-              </div>
-              <div>
-                <div class="text-[11px] font-semibold text-slate-600 mb-1">Bathroom</div>
-                <img src="${item.areaPhotos.bathroom}" alt="Bathroom" class="det-zoom-img cursor-zoom-in w-full h-32 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />
-              </div>
-            </div>
-          </div>
         `;
       } else if (item.category === "Transport") {
         const cfg = item.seatConfig || { rows: 6, leftCols: 2, rightCols: 2 };
@@ -1495,7 +1544,14 @@
           `;
         }
 
+        const trImgs = (item.gallery && item.gallery.length) ? item.gallery : (item.coverImage ? [item.coverImage] : []);
         body.innerHTML = `
+          ${trImgs.length ? `<div>
+            <div class="text-xs font-bold text-slate-800 mb-2">Boat &amp; Transport Photos (Tap to zoom)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${trImgs.map(p => `<img src="${p}" alt="${escapeHtml(item.title)}" class="det-zoom-img cursor-zoom-in w-full h-40 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />`).join("")}
+            </div>
+          </div>` : ""}
           <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
             <div class="text-xs font-bold text-teal-950">Find Available Schedule</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1571,19 +1627,20 @@
         `;
         setTimeout(() => renderFilteredTransportSchedule(), 0);
       } else if (item.category === "Rentals") {
+        const rentImgs = (item.bikePhotos && item.bikePhotos.length) ? item.bikePhotos : ((item.gallery && item.gallery.length) ? item.gallery : (item.coverImage ? [item.coverImage] : []));
         body.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-slate-800 mb-1.5">Bike Photos (Tap to zoom)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${rentImgs.map(p => `<img src="${p}" alt="Bike" class="det-zoom-img cursor-zoom-in w-full h-44 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />`).join("")}
+            </div>
+          </div>
           <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
               <div class="text-xs font-bold text-teal-950">Pickup: ${item.pickupLocation}</div>
               <div class="text-[11px] text-teal-700">${item.deliveryNote}</div>
             </div>
             <span class="px-2.5 py-1 rounded-full bg-white text-teal-800 text-[11px] font-bold border border-teal-200 shrink-0">Pickup or Delivery</span>
-          </div>
-          <div>
-            <div class="text-xs font-bold text-slate-800 mb-1.5">Bike Photos (Up to 10)</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${item.bikePhotos.map(p => `<img src="${p}" alt="Bike" class="det-zoom-img cursor-zoom-in w-full h-44 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />`).join("")}
-            </div>
           </div>
           <div>
             <div class="text-xs font-bold text-slate-800 mb-1.5">Already Booked Dates (Unavailable)</div>
@@ -1608,7 +1665,14 @@
           </div>
         `;
       } else {
+        const excImgs = (item.gallery && item.gallery.length) ? item.gallery : (item.coverImage ? [item.coverImage] : []);
         body.innerHTML = `
+          <div>
+            <div class="text-xs font-bold text-slate-800 mb-1.5">Excursion Photos (Tap to zoom)</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              ${excImgs.map(p => `<img src="${p}" alt="Excursion" class="det-zoom-img cursor-zoom-in w-full h-40 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />`).join("")}
+            </div>
+          </div>
           <div>
             <div class="text-xs font-bold text-slate-800 mb-1">Excursion Overview</div>
             <p class="text-sm text-slate-600 leading-relaxed">${item.bio}</p>
@@ -1617,12 +1681,6 @@
             <div class="text-xs font-bold text-slate-800 mb-2">Included Services</div>
             <div class="flex flex-wrap gap-2">
               ${item.services.map(sv => `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold">✓ ${sv}</span>`).join("")}
-            </div>
-          </div>
-          <div>
-            <div class="text-xs font-bold text-slate-800 mb-1.5">Excursion Photos</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              ${item.gallery.map(p => `<img src="${p}" alt="Excursion" class="det-zoom-img cursor-zoom-in w-full h-40 object-cover rounded-xl border border-slate-200 hover:opacity-90 transition" />`).join("")}
             </div>
           </div>
         `;
@@ -1939,7 +1997,11 @@
       });
 
       // Auth Modal Listeners
-      document.getElementById("authNavBtn").addEventListener("click", openAuthModal);
+      document.getElementById("authNavBtn").addEventListener("click", () => openAuthModal("signin"));
+      document.getElementById("heroSignInBtn")?.addEventListener("click", () => openAuthModal("signin"));
+      document.getElementById("heroSignUpBtn")?.addEventListener("click", () => openAuthModal("register"));
+      document.getElementById("introSignInBtn")?.addEventListener("click", () => openAuthModal("signin"));
+      document.getElementById("introSignUpBtn")?.addEventListener("click", () => openAuthModal("register"));
       document.getElementById("statusActionBtn").addEventListener("click", openAuthModal);
       document.getElementById("closeAuthBtn").addEventListener("click", () => document.getElementById("authModal").classList.add("hidden"));
       document.getElementById("tabSignInBtn").addEventListener("click", () => switchAuthTab("signin"));
@@ -2298,7 +2360,8 @@
               <div><strong>Invoice #:</strong> ${escapeHtml(b.invoiceId || ("INV-" + b.id))}</div>
               <div><strong>Vendor:</strong> ${escapeHtml(b.vendor)}</div>
               <div><strong>Customer:</strong> ${escapeHtml(userAccount.name || "Customer")}</div>
-              <div><strong>Date:</strong> ${escapeHtml(b.date)} • <strong>Payment:</strong> ${escapeHtml(b.payMethod)}</div>
+              ${b.category === "Guesthouses" ? `<div><strong>Check-In:</strong> ${escapeHtml(b.checkIn || b.date)} • <strong>Check-Out:</strong> ${escapeHtml(b.checkOut || "—")} (${b.nights || 1} nights, ${b.qty} room)</div>` : `<div><strong>Date:</strong> ${escapeHtml(b.date)}</div>`}
+              <div><strong>Payment:</strong> ${escapeHtml(b.payMethod)}</div>
             </div>
             <div class="space-y-1">
               ${items.map(i => `<div class="flex justify-between border-b border-slate-100 pb-1"><span>${escapeHtml(i.label)}</span><strong>${formatPrice(i.priceMvr)}</strong></div>`).join("")}
@@ -2405,18 +2468,7 @@
             renderMyBookings();
           }
         }
-        const signBtn = e.target.closest(".confirm-sig-btn");
-        if (signBtn) {
-          const b = bookings.find(x => x.id === signBtn.dataset.signBtn);
-          if (b) {
-            b.signed = true;
-            b.status = "Stage 2 Confirmed";
-            if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
-            saveState();
-            renderMyBookings();
-            showToast("Stage 2 Digital Signature confirmed for " + b.id + "!");
-          }
-        }
+
       });
 
       document.getElementById("myBookingsList").addEventListener("change", async e => {
