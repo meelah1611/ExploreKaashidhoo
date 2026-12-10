@@ -192,10 +192,15 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-extrabold text-slate-900">Customer Booking Requests</h2>
-
+        <div class="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm">
+          <span class="text-xs font-bold text-teal-800">⚓ Jetty Ticket Check</span>
+          <input id="vVerifyTicketInput" type="text" placeholder="Booking ID (e.g. EK-1050)" class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs w-40" />
+          <button id="vVerifyTicketBtn" type="button" class="px-3 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Verify</button>
+        </div>
       </div>
+      <div id="vVerifyTicketResult" class="hidden"></div>
 
       <div id="vendorBookingsList" class="space-y-4"></div>
     </section>
@@ -2156,15 +2161,44 @@
           if (b) {
             b.status = "Confirmed & Paid";
             b.invoiceId = b.invoiceId || ("INV-" + b.id);
+            const l = vendorListings.find(x => x.id === b.listingId) || vendorListings.find(x => x.title === b.service || x.title === b.title);
             if (b.category === "Transport" && b.seats && b.seats.length) {
-              const l = vendorListings.find(x => x.id === b.listingId) || vendorListings.find(x => x.title === b.service || x.title === b.title);
               if (l) {
+                const tripKey = `${b.date || ""}|${b.tripRoute || "Malé → Kaashidhoo"}`;
+                const byTrip = Object.assign({}, l.bookedSeatsByTrip || {});
+                byTrip[tripKey] = Array.from(new Set([...(byTrip[tripKey] || []), ...b.seats]));
+                if (b.isRoundTrip && b.returnDate && b.returnSeats && b.returnSeats.length) {
+                  const retKey = `${b.returnDate}|${b.returnRoute || "Kaashidhoo → Malé"}`;
+                  byTrip[retKey] = Array.from(new Set([...(byTrip[retKey] || []), ...b.returnSeats]));
+                }
+                l.bookedSeatsByTrip = byTrip;
                 const merged = Array.from(new Set([...(l.bookedSeatsList || []), ...b.seats]));
                 l.bookedSeatsList = merged;
-                if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedSeatsList: merged }, { merge: true }).catch(() => {});
+                if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedSeatsByTrip: byTrip, bookedSeatsList: merged }, { merge: true }).catch(() => {});
                 renderVendorListings();
               }
-              b.messages.push({ from: "vendor", text: "Payment verified & confirmed! Speedboat Ticket ready for " + (b.date || "") + " at " + (b.tripTime || "08:30") + " • Seats: " + b.seats.join(", ") + "." });
+              const retNote = (b.isRoundTrip && b.returnDate) ? ` | Return: ${b.returnDate} at ${b.returnTime || "15:00"} • Seats: ${(b.returnSeats || b.seats).join(", ")}` : "";
+              b.messages.push({ from: "vendor", text: "Payment verified & confirmed! Speedboat Ticket ready for " + (b.date || "") + " at " + (b.tripTime || "07:00") + " • Seats: " + b.seats.join(", ") + retNote + "." });
+            } else if (b.category === "Rentals" && l) {
+              const start = new Date((b.date || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+              const days = Math.max(1, Number(b.qty) || 1);
+              const newDates = [];
+              for (let dIdx = 0; dIdx < days; dIdx++) {
+                newDates.push(new Date(start.getTime() + dIdx * 86400000).toISOString().slice(0, 10));
+              }
+              l.bookedDates = Array.from(new Set([...(l.bookedDates || []), ...newDates]));
+              if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedDates: l.bookedDates }, { merge: true }).catch(() => {});
+              renderVendorListings();
+              b.messages.push({ from: "vendor", text: "Payment verified & confirmed! Rental dates locked (" + newDates.join(", ") + "). Invoice " + b.invoiceId + " is ready." });
+            } else if (b.category === "Guesthouses" && l) {
+              const ranges = Array.isArray(l.bookedRanges) ? [...l.bookedRanges] : [];
+              if (!ranges.some(r => r.bookingId === b.id)) {
+                ranges.push({ bookingId: b.id, checkIn: b.checkIn || b.date, checkOut: b.checkOut || b.date, rooms: Math.max(1, Number(b.qty) || 1) });
+              }
+              l.bookedRanges = ranges;
+              if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedRanges: ranges }, { merge: true }).catch(() => {});
+              renderVendorListings();
+              b.messages.push({ from: "vendor", text: "Payment verified & confirmed! Room(s) locked for " + (b.checkIn || b.date) + " to " + (b.checkOut || b.date) + ". Invoice " + b.invoiceId + " is ready." });
             } else {
               b.messages.push({ from: "vendor", text: "Payment verified & confirmed! Auto Invoice " + b.invoiceId + " is ready." });
             }
@@ -2199,6 +2233,30 @@
 
       });
     });
+      document.getElementById("vVerifyTicketBtn")?.addEventListener("click", () => {
+        const q = (document.getElementById("vVerifyTicketInput")?.value || "").trim().toUpperCase();
+        const box = document.getElementById("vVerifyTicketResult");
+        if (!q || !box) return;
+        const b = vendorBookings.find(x => (x.id || "").toUpperCase() === q);
+        box.classList.remove("hidden");
+        if (!b) {
+          box.innerHTML = `<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between"><span><strong>✕ Ticket Not Found:</strong> No booking matches "${escapeHtml(q)}".</span><button type="button" onclick="this.closest('#vVerifyTicketResult').classList.add('hidden')" class="font-bold underline">Dismiss</button></div>`;
+          return;
+        }
+        const isPaid = b.status === "Confirmed & Paid";
+        const seatsStr = (b.seats && b.seats.length) ? b.seats.join(", ") : `${b.qty || 1} Seat(s)`;
+        box.innerHTML = `
+          <div class="p-4 rounded-xl border ${isPaid ? "bg-emerald-50 border-emerald-300 text-emerald-950" : "bg-amber-50 border-amber-300 text-amber-950"} text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm">${isPaid ? "✓ VALID PAID TICKET" : "⏳ PAYMENT NOT CONFIRMED (" + escapeHtml(b.status) + ")"}</span>
+              <button type="button" onclick="this.closest('#vVerifyTicketResult').classList.add('hidden')" class="font-bold underline text-[11px]">Close</button>
+            </div>
+            <div><strong>Booking:</strong> ${escapeHtml(b.id)} • <strong>Passenger:</strong> ${escapeHtml(b.customer || "Guest")}</div>
+            <div><strong>Service:</strong> ${escapeHtml(b.service || b.title || "")} • <strong>Route:</strong> ${escapeHtml(b.tripRoute || "—")}</div>
+            <div><strong>Date:</strong> ${escapeHtml(b.date || "—")} • <strong>Departure:</strong> ${escapeHtml(b.tripTime || "—")} • <strong>Seats:</strong> ${escapeHtml(seatsStr)}</div>
+            ${b.isRoundTrip && b.returnDate ? `<div class="pt-1 border-t border-black/10"><strong>Return Leg:</strong> ${escapeHtml(b.returnDate)} • ${escapeHtml(b.returnRoute || "Kaashidhoo → Malé")} at ${escapeHtml(b.returnTime || "15:00")} • <strong>Seats:</strong> ${escapeHtml((b.returnSeats || b.seats || []).join(", "))}</div>` : ""}
+          </div>`;
+      });
   </script>
 </body>
 </html>

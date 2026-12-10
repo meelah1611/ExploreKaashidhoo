@@ -79,5 +79,21 @@ service cloud.firestore {
           ));
       }
     }
+
+    // Public Home Page Settings & Admin-Created Photo Cards
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /homeCards/{cardId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /_meta/{docId} {
+      allow read: if true;
+      allow write: if isSignedIn();
+    }
   }
 }

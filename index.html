@@ -1519,6 +1519,8 @@
       activeDetailsListing = item;
       selectedSeat = null;
       selectedSeatsArr = [];
+      window._selectedReturnTrip = null;
+      window._trPickLeg = "outbound";
 
       document.getElementById("detCategoryBadge").textContent = item.category;
       document.getElementById("detTitle").textContent = item.title;
@@ -1637,7 +1639,13 @@
             </div>
           </div>` : ""}
           <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
-            <div class="text-xs font-bold text-teal-950">Find Available Schedule</div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-bold text-teal-950">Find Available Schedule</div>
+              <select id="trTripType" class="px-2.5 py-1 rounded-lg border border-teal-300 text-xs font-bold bg-white text-teal-900">
+                <option value="oneway">One-Way Trip</option>
+                <option value="roundtrip">Round-Trip (2 Legs)</option>
+              </select>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label class="block text-[11px] font-bold text-slate-700 mb-1">Travel Date</label>
@@ -1656,6 +1664,13 @@
                 <input id="trFilterSeats" type="number" min="1" max="${totalSeats}" value="1" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
               </div>
             </div>
+            <div id="trRoundTripBar" class="hidden pt-2 border-t border-teal-200/80 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-leg="outbound" class="tr-leg-btn px-2.5 py-1 rounded-lg bg-teal-600 text-white font-bold">1. Pick Outbound</button>
+                <button type="button" data-leg="return" class="tr-leg-btn px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-800 font-bold">2. Pick Return</button>
+              </div>
+              <div id="trRoundTripSummary" class="font-semibold text-teal-900">Select Outbound &amp; Return departures below</div>
+            </div>
           </div>
 
           <div class="grid grid-cols-3 gap-3 text-center">
@@ -1664,11 +1679,11 @@
               <div class="text-[11px] font-semibold text-slate-500">Total Seats</div>
             </div>
             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-              <div class="text-lg font-extrabold text-emerald-700">${avail}</div>
+              <div id="trAvailSeatsCount" class="text-lg font-extrabold text-emerald-700">${avail}</div>
               <div class="text-[11px] font-semibold text-emerald-700">Available Seats</div>
             </div>
             <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
-              <div class="text-lg font-extrabold text-amber-700">${bookedList.length}</div>
+              <div id="trBookedSeatsCount" class="text-lg font-extrabold text-amber-700">${bookedList.length}</div>
               <div class="text-[11px] font-semibold text-amber-700">Booked Seats</div>
             </div>
           </div>
@@ -1703,7 +1718,7 @@
             </div>
             <div class="mx-auto max-w-md px-5 py-5 rounded-t-[64px] rounded-b-2xl bg-gradient-to-b from-sky-50 via-white to-slate-50 border-2 border-teal-300 shadow-inner space-y-2.5">
               <div class="text-center text-[10px] font-extrabold uppercase tracking-widest text-teal-800 pb-2 border-b border-teal-200/80">⚓ Captain / Speedboat Bow</div>
-              ${seatGridHtml}
+              <div id="trSeatHullGrid" class="space-y-2.5">${seatGridHtml}</div>
               <div class="text-center text-[10px] font-bold uppercase tracking-widest text-slate-400 pt-2 border-t border-slate-200">Stern / Boarding Gate</div>
             </div>
           </div>
@@ -2063,23 +2078,109 @@
         }
       });
       document.getElementById("detailsBody").addEventListener("click", e => {
+        const legBtn = e.target.closest(".tr-leg-btn");
+        if (legBtn) {
+          window._trPickLeg = legBtn.dataset.leg;
+          document.querySelectorAll("#detailsBody .tr-leg-btn").forEach(b => {
+            b.className = b.dataset.leg === window._trPickLeg
+              ? "tr-leg-btn px-2.5 py-1 rounded-lg bg-teal-600 text-white font-bold"
+              : "tr-leg-btn px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-800 font-bold";
+          });
+          return;
+        }
         const pickBtn = e.target.closest(".pick-trip-btn");
         if (pickBtn && activeDetailsListing) {
-          selectedTrTrip = {
+          const picked = {
             date: pickBtn.dataset.pickDate,
             route: pickBtn.dataset.pickRoute,
             dep: pickBtn.dataset.pickDep
           };
+          const isRt = document.getElementById("trTripType")?.value === "roundtrip";
+          if (isRt && window._trPickLeg === "return") {
+            window._selectedReturnTrip = picked;
+            showToast(`Return selected: ${picked.route} at ${picked.dep} (${picked.date})`);
+          } else {
+            selectedTrTrip = picked;
+            selectedSeatsArr = [];
+            renderTransportSeatHull(activeDetailsListing, picked);
+            showToast(`Outbound selected: ${picked.route} at ${picked.dep} (${picked.date})`);
+            if (isRt) {
+              window._trPickLeg = "return";
+              document.querySelectorAll("#detailsBody .tr-leg-btn").forEach(b => {
+                b.className = b.dataset.leg === "return"
+                  ? "tr-leg-btn px-2.5 py-1 rounded-lg bg-teal-600 text-white font-bold"
+                  : "tr-leg-btn px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-800 font-bold";
+              });
+            }
+          }
+          const rtSum = document.getElementById("trRoundTripSummary");
+          if (rtSum) {
+            const outTxt = selectedTrTrip ? `Out: ${selectedTrTrip.date} (${selectedTrTrip.dep})` : "Out: —";
+            const retTxt = window._selectedReturnTrip ? `Ret: ${window._selectedReturnTrip.date} (${window._selectedReturnTrip.dep})` : "Ret: —";
+            rtSum.textContent = `${outTxt} • ${retTxt}`;
+          }
           renderFilteredTransportSchedule();
-          showToast(`Selected: ${selectedTrTrip.route} at ${selectedTrTrip.dep} (${selectedTrTrip.date})`);
         }
       });
 
-      function pickRandomOpenSeats(listing, neededCount, alreadySelected) {
+      document.getElementById("detailsBody").addEventListener("change", e => {
+        if (e.target.id === "trTripType") {
+          const bar = document.getElementById("trRoundTripBar");
+          if (bar) bar.classList.toggle("hidden", e.target.value !== "roundtrip");
+        }
+      });
+
+      function getBookedSeatsForTrip(listing, tripObj) {
+        if (tripObj && listing.bookedSeatsByTrip) {
+          const key = `${tripObj.date || ""}|${tripObj.route || ""}`;
+          if (listing.bookedSeatsByTrip[key]) return listing.bookedSeatsByTrip[key];
+        }
+        return listing.bookedSeatsList || [];
+      }
+
+      function renderTransportSeatHull(listing, tripObj) {
+        const hull = document.getElementById("trSeatHullGrid");
+        if (!hull) return;
         const cfg = listing.seatConfig || { rows: 6, leftCols: 2, rightCols: 2 };
         const letters = ["A", "B", "C", "D", "E", "F"];
         const totalCols = cfg.leftCols + cfg.rightCols;
-        const booked = listing.bookedSeatsList || [];
+        const totalSeats = cfg.totalSeats || (cfg.rows * totalCols);
+        const bookedList = getBookedSeatsForTrip(listing, tripObj);
+        let html = "";
+        for (let r = 1; r <= cfg.rows; r++) {
+          let leftHtml = "";
+          for (let c = 0; c < cfg.leftCols; c++) {
+            const code = r + letters[c];
+            const isBooked = bookedList.includes(code);
+            leftHtml += `<button type="button" ${isBooked ? "disabled" : ""} data-seat-code="${code}" class="seat-btn w-10 h-9 rounded-lg text-xs font-bold border transition ${isBooked ? "bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed" : "bg-white border-teal-500 text-teal-700 hover:bg-teal-50"}">${code}</button>`;
+          }
+          let rightHtml = "";
+          for (let c = cfg.leftCols; c < totalCols; c++) {
+            const code = r + letters[c];
+            const isBooked = bookedList.includes(code);
+            rightHtml += `<button type="button" ${isBooked ? "disabled" : ""} data-seat-code="${code}" class="seat-btn w-10 h-9 rounded-lg text-xs font-bold border transition ${isBooked ? "bg-slate-200 border-slate-300 text-slate-400 cursor-not-allowed" : "bg-white border-teal-500 text-teal-700 hover:bg-teal-50"}">${code}</button>`;
+          }
+          html += `
+            <div class="flex items-center justify-center gap-2">
+              <span class="w-5 text-[11px] font-bold text-slate-400 text-right">${r}</span>
+              ${leftHtml}
+              <div class="w-5 text-center text-[10px] text-slate-300">|</div>
+              ${rightHtml}
+            </div>`;
+        }
+        hull.innerHTML = html;
+        const avEl = document.getElementById("trAvailSeatsCount");
+        const bkEl = document.getElementById("trBookedSeatsCount");
+        if (avEl) avEl.textContent = String(Math.max(0, totalSeats - bookedList.length));
+        if (bkEl) bkEl.textContent = String(bookedList.length);
+        refreshSeatSelectionUI();
+      }
+
+      function pickRandomOpenSeats(listing, neededCount, alreadySelected, customBookedList) {
+        const cfg = listing.seatConfig || { rows: 6, leftCols: 2, rightCols: 2 };
+        const letters = ["A", "B", "C", "D", "E", "F"];
+        const totalCols = cfg.leftCols + cfg.rightCols;
+        const booked = customBookedList || getBookedSeatsForTrip(listing, window._pendingBookingTrip || selectedTrTrip);
         const open = [];
         for (let r = 1; r <= cfg.rows; r++) {
           for (let c = 0; c < totalCols; c++) {
@@ -2121,20 +2222,36 @@
         if (!activeDetailsListing) return;
         const isTr = activeDetailsListing.category === "Transport";
         const reqSeats = isTr ? Math.max(1, Number(document.getElementById("trFilterSeats")?.value) || 1) : 1;
+        const isRt = isTr && document.getElementById("trTripType")?.value === "roundtrip";
         let finalSeats = [];
+        let returnSeats = [];
         if (isTr) {
+          const firstS = activeDetailsListing.schedule && activeDetailsListing.schedule[0];
+          const outTrip = selectedTrTrip || (firstS ? { date: firstS.date || "", route: "Malé → Kaashidhoo", dep: firstS.depToIsland || firstS.dep || "07:00" } : null);
+          window._pendingBookingTrip = outTrip;
           finalSeats = [...selectedSeatsArr].slice(0, reqSeats);
           if (finalSeats.length < reqSeats) {
-            const autoPicked = pickRandomOpenSeats(activeDetailsListing, reqSeats, finalSeats);
+            const autoPicked = pickRandomOpenSeats(activeDetailsListing, reqSeats, finalSeats, getBookedSeatsForTrip(activeDetailsListing, outTrip));
             finalSeats = [...finalSeats, ...autoPicked];
             if (autoPicked.length) showToast("Auto-assigned random open seat(s): " + autoPicked.join(", "));
           }
           window._pendingBookingSeats = finalSeats;
-          const firstS = activeDetailsListing.schedule && activeDetailsListing.schedule[0];
-          window._pendingBookingTrip = selectedTrTrip || (firstS ? { date: firstS.date || "", route: "Malé → Kaashidhoo", dep: firstS.depToIsland || firstS.dep || "07:00" } : null);
+          if (isRt) {
+            const retTrip = window._selectedReturnTrip || (firstS ? { date: firstS.date || "", route: "Kaashidhoo → Malé", dep: firstS.depToMale || firstS.arr || "15:00" } : null);
+            window._pendingReturnTrip = retTrip;
+            const retBooked = getBookedSeatsForTrip(activeDetailsListing, retTrip);
+            const preferredRet = finalSeats.filter(s => !retBooked.includes(s));
+            returnSeats = preferredRet.length === reqSeats ? preferredRet : [...preferredRet, ...pickRandomOpenSeats(activeDetailsListing, reqSeats, preferredRet, retBooked)];
+            window._pendingReturnSeats = returnSeats;
+          } else {
+            window._pendingReturnTrip = null;
+            window._pendingReturnSeats = [];
+          }
         } else {
           window._pendingBookingSeats = null;
           window._pendingBookingTrip = null;
+          window._pendingReturnTrip = null;
+          window._pendingReturnSeats = [];
         }
         document.getElementById("detailsModal").classList.add("hidden");
         openBookingModal(activeDetailsListing.id);
@@ -2151,10 +2268,12 @@
         if (reqSeatsEl) document.getElementById("bkQty").value = reqSeatsEl.value || "1";
         if (window._pendingBookingTrip && window._pendingBookingTrip.date) document.getElementById("bkDate").value = window._pendingBookingTrip.date;
         const tripObj = window._pendingBookingTrip;
-        const tripNote = tripObj ? `Trip: ${tripObj.route} at ${tripObj.dep}` : "";
+        const retObj = window._pendingReturnTrip;
+        const tripNote = tripObj ? `Outbound: ${tripObj.route} at ${tripObj.dep}` : "";
         const seatNote = finalSeats.length ? `Seats: ${finalSeats.join(", ")}` : "";
-        if (tripNote || seatNote) {
-          document.getElementById("bkNotes").value = [tripNote, seatNote].filter(Boolean).join(" • ");
+        const retNote = retObj ? `Return: ${retObj.date} ${retObj.route} at ${retObj.dep} (Seats: ${returnSeats.join(", ")})` : "";
+        if (tripNote || seatNote || retNote) {
+          document.getElementById("bkNotes").value = [tripNote, seatNote, retNote].filter(Boolean).join(" • ");
         }
       });
 
@@ -2489,6 +2608,30 @@
       document.getElementById("confirmBookingBtn").addEventListener("click", async () => {
         const item = LISTINGS.find(l => l.id === selectedListingId);
         if (!item) return;
+        const qtyVal = Math.max(1, Number(document.getElementById("bkQty").value) || 1);
+        const bkDateVal = document.getElementById("bkDate").value || "2026-12-15";
+        if (item.category === "Rentals" && Array.isArray(item.bookedDates) && item.bookedDates.length) {
+          const st = new Date(bkDateVal + "T00:00:00");
+          for (let i = 0; i < qtyVal; i++) {
+            const dStr = new Date(st.getTime() + i * 86400000).toISOString().slice(0, 10);
+            if (item.bookedDates.includes(dStr)) {
+              showToast(`Date ${dStr} is already booked for this rental. Please pick another date.`);
+              return;
+            }
+          }
+        }
+        if (item.category === "Guesthouses" && Array.isArray(item.bookedRanges) && item.bookedRanges.length) {
+          const ci = document.getElementById("bkCheckIn").value || "2026-12-15";
+          const co = document.getElementById("bkCheckOut").value || "2026-12-17";
+          const overlapRooms = item.bookedRanges.filter(r => r.checkIn < co && ci < r.checkOut).reduce((s, r) => s + (Number(r.rooms) || 1), 0);
+          const totalRooms = Number(item.totalRooms) || 8;
+          if ((totalRooms - overlapRooms) < qtyVal) {
+            showToast(`Only ${Math.max(0, totalRooms - overlapRooms)} room(s) available for ${ci} to ${co}.`);
+            return;
+          }
+        }
+        const isRt = item.category === "Transport" && Boolean(window._pendingReturnTrip);
+        const legMult = isRt ? 2 : 1;
         const newBk = {
           id: "EK-" + Math.floor(1050 + Math.random() * 900),
           customerUid: userAccount.uid || "",
@@ -2500,15 +2643,20 @@
           extension: null,
           title: item.title,
           vendor: item.vendor,
-          date: item.category === "Guesthouses" ? (document.getElementById("bkCheckIn").value || "2026-12-15") : (document.getElementById("bkDate").value || "2026-12-15"),
+          date: item.category === "Guesthouses" ? (document.getElementById("bkCheckIn").value || "2026-12-15") : bkDateVal,
           checkIn: item.category === "Guesthouses" ? document.getElementById("bkCheckIn").value : "",
           checkOut: item.category === "Guesthouses" ? document.getElementById("bkCheckOut").value : "",
           nights: item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1,
-          qty: Number(document.getElementById("bkQty").value) || 1,
-          amountMvr: (item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1) * (Number(document.getElementById("bkQty").value) || 1) * (item.priceMvr || 0),
-          seats: item.category === "Transport" ? ((window._pendingBookingSeats && window._pendingBookingSeats.length) ? window._pendingBookingSeats : pickRandomOpenSeats(item, Number(document.getElementById("bkQty").value) || 1, [])) : [],
+          qty: qtyVal,
+          amountMvr: (item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1) * qtyVal * (item.priceMvr || 0) * legMult,
+          seats: item.category === "Transport" ? ((window._pendingBookingSeats && window._pendingBookingSeats.length) ? window._pendingBookingSeats : pickRandomOpenSeats(item, qtyVal, [])) : [],
           tripRoute: item.category === "Transport" ? (window._pendingBookingTrip?.route || "Malé → Kaashidhoo") : "",
           tripTime: item.category === "Transport" ? (window._pendingBookingTrip?.dep || item.schedule?.[0]?.depToIsland || item.schedule?.[0]?.dep || "07:00") : "",
+          isRoundTrip: isRt,
+          returnDate: isRt ? (window._pendingReturnTrip?.date || bkDateVal) : "",
+          returnRoute: isRt ? (window._pendingReturnTrip?.route || "Kaashidhoo → Malé") : "",
+          returnTime: isRt ? (window._pendingReturnTrip?.dep || "15:00") : "",
+          returnSeats: isRt ? (window._pendingReturnSeats || []) : [],
           payMethod: document.getElementById("bkPayMethod").value,
           status: "Pending Vendor",
           slipName: "",
@@ -2538,6 +2686,8 @@
         }
         window._pendingBookingSeats = null;
         window._pendingBookingTrip = null;
+        window._pendingReturnTrip = null;
+        window._pendingReturnSeats = [];
         bookings.unshift(newBk);
         activeCustomerBookingId = newBk.id;
         saveState();
@@ -2583,6 +2733,8 @@
           const seatListStr = (b.seats && b.seats.length) ? b.seats.join(", ") : `${b.qty || 1} Seat(s)`;
           const tripTimeStr = b.tripTime || "07:00";
           const tripRouteStr = b.tripRoute || "Malé → Kaashidhoo";
+          const qrData = encodeURIComponent(`EK|${b.id}|${b.date || ""}|${tripTimeStr}|${seatListStr}|PAID`);
+          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
           document.getElementById("cdmTitle").textContent = "Official Speedboat Ticket";
           document.getElementById("cdmBody").innerHTML = `
             <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-700 via-teal-600 to-emerald-600 text-white space-y-3 shadow-lg">
@@ -2590,20 +2742,30 @@
                 <span class="text-[10px] uppercase tracking-wider font-bold opacity-90">⚓ Explore Kaashidhoo • Speedboat Ticket</span>
                 <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">CONFIRMED &amp; PAID</span>
               </div>
-              <div>
-                <div class="text-lg font-extrabold">${escapeHtml(b.title)}</div>
-                <div class="text-xs opacity-90">${escapeHtml(tripRouteStr)}</div>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-lg font-extrabold">${escapeHtml(b.title)}</div>
+                  <div class="text-xs opacity-90">${escapeHtml(tripRouteStr)}</div>
+                  <div class="text-[11px] opacity-85 mt-1">Passenger: <strong>${escapeHtml(userAccount.name || b.customer || "Guest")}</strong></div>
+                </div>
+                <img src="${qrUrl}" alt="Ticket QR" class="w-20 h-20 rounded-xl bg-white p-1 shrink-0 shadow" onerror="this.style.display='none'" />
               </div>
               <div class="grid grid-cols-2 gap-2 bg-white/10 rounded-xl p-2.5 text-xs">
-                <div><span class="opacity-75 block text-[10px]">Passenger</span><strong>${escapeHtml(userAccount.name || b.customer || "Guest")}</strong></div>
                 <div><span class="opacity-75 block text-[10px]">Booking ID</span><strong>${escapeHtml(b.id)}</strong></div>
                 <div><span class="opacity-75 block text-[10px]">Travel Date</span><strong>${escapeHtml(b.date || "—")}</strong></div>
                 <div><span class="opacity-75 block text-[10px]">Departure Time</span><strong>${escapeHtml(tripTimeStr)}</strong></div>
+                <div><span class="opacity-75 block text-[10px]">Assigned Seat(s)</span><strong>${escapeHtml(seatListStr)}</strong></div>
               </div>
-              <div class="p-2.5 rounded-xl bg-white text-slate-900 flex items-center justify-between">
-                <span class="text-[11px] font-bold uppercase text-slate-500">Assigned Seat(s)</span>
-                <span class="text-sm font-extrabold text-teal-700">${escapeHtml(seatListStr)}</span>
-              </div>
+              ${b.isRoundTrip && b.returnDate ? `
+              <div class="p-2.5 rounded-xl bg-white/15 border border-white/25 text-xs space-y-1">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider opacity-90">Return Boarding Pass</div>
+                <div><strong>${escapeHtml(b.returnRoute || "Kaashidhoo → Malé")}</strong></div>
+                <div class="flex justify-between">
+                  <span>Date: <strong>${escapeHtml(b.returnDate)}</strong></span>
+                  <span>Dep: <strong>${escapeHtml(b.returnTime || "15:00")}</strong></span>
+                  <span>Seats: <strong>${escapeHtml((b.returnSeats && b.returnSeats.length ? b.returnSeats : b.seats || []).join(", "))}</strong></span>
+                </div>
+              </div>` : ""}
               <div class="pt-1 flex items-center justify-between text-xs font-bold border-t border-white/20">
                 <span>Total Paid: ${formatPrice(total)}</span>
                 <span>Vendor: ${escapeHtml(b.vendor || "")}</span>
