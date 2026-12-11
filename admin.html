@@ -221,7 +221,11 @@
           <option value="All">All Statuses</option>
           <option value="Pending Vendor">Pending Vendor</option>
           <option value="Chat Open">Chat Open</option>
-          <option value="Stage 2 Confirmed">Stage 2 Confirmed</option>
+          <option value="Confirmed & Paid">Confirmed &amp; Paid</option>
+          <option value="Cash Confirmed">Cash Confirmed</option>
+          <option value="Check-In Pending">Check-In Pending Approval</option>
+          <option value="Checked In">Checked In (Active)</option>
+          <option value="Checked Out">Checked Out (Guesthouses)</option>
         </select>
       </div>
       <div id="adminBookingsList" class="space-y-3"></div>
@@ -737,16 +741,35 @@
 
     function renderAdminBookings() {
       const f = document.getElementById("adminBkFilter").value;
-      const filtered = platformBookings.filter(b => f === "All" || b.status === f);
+      const filtered = platformBookings.filter(b => {
+        if (f === "All") return true;
+        if (f === "Check-In Pending") return b.checkInStatus === "Pending Vendor" && !b.checkedInAt;
+        if (f === "Checked In") return Boolean(b.checkedInAt) && !(b.category === "Guesthouses" && b.checkedOutAt);
+        if (f === "Checked Out") return b.category === "Guesthouses" && Boolean(b.checkedOutAt);
+        return b.status === f;
+      });
       document.getElementById("adminBookingsList").innerHTML = filtered.map(b => `
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div class="space-y-1">
             <div class="text-xs font-bold text-slate-400">${escapeHtml(b.id)} • ${escapeHtml(b.customer)} → ${escapeHtml(b.vendor)}</div>
-            <div class="font-extrabold text-sm text-slate-900">${escapeHtml(b.service)} (${b.amountMvr.toLocaleString()} MVR)</div>
-            <div class="text-xs text-slate-600">${b.payMethod} • ${b.slipUploaded ? "✓ Slip Uploaded" : "No Slip"} • Signatures: ${b.custSigned && b.venSigned ? "✓ Dual Signed" : "Pending"}</div>
-            <div class="text-[11px] text-slate-500 italic">Latest: "${escapeHtml(b.lastMsg)}"</div>
+            <div class="font-extrabold text-sm text-slate-900">${escapeHtml(b.service)} (${(b.amountMvr || 0).toLocaleString()} MVR)</div>
+            <div class="text-xs text-slate-600">${escapeHtml(b.payMethod || "—")} • ${b.slipDataUrl || b.slipUploaded ? "✓ Slip Uploaded" : "No Slip"} • Date: ${escapeHtml(b.date || b.checkIn || "—")}</div>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5 text-[11px]">
+              <span><strong>Check-In:</strong> ${b.checkedInAt ? `<span class="text-emerald-700 font-bold">✅ Approved (${escapeHtml(b.checkedInAt)})</span>${b.checkedInBy ? " (" + escapeHtml(b.checkedInBy) + ")" : ""}` : b.checkInStatus === "Pending Vendor" ? `<span class="text-amber-700 font-bold">🔔 Pending Vendor (${escapeHtml(b.checkInRequestedAt || "")}${b.checkInRequestedBy ? " • " + escapeHtml(b.checkInRequestedBy) : ""})</span>` : b.checkInStatus === "Declined" ? `<span class="text-rose-700 font-bold">✕ Declined</span>` : "<span class='text-slate-400'>Pending</span>"}</span>
+              ${b.category === "Guesthouses" ? `<span>•</span><span><strong>Check-Out:</strong> ${b.checkedOutAt ? `<span class="text-slate-800 font-bold">🏁 ${escapeHtml(b.checkedOutAt)}</span>${b.checkedOutBy ? " (" + escapeHtml(b.checkedOutBy) + ")" : ""}` : "<span class='text-slate-400'>Pending</span>"}</span>` : ""}
+            </div>
+            ${b.lastMsg ? `<div class="text-[11px] text-slate-500 italic">Latest: "${escapeHtml(b.lastMsg)}"</div>` : ""}
           </div>
-          <span class="px-3 py-1 rounded-full text-xs font-bold shrink-0 ${b.status === "Stage 2 Confirmed" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">${b.status}</span>
+          <div class="flex flex-col items-end gap-1.5 shrink-0">
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${(b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed") ? "bg-emerald-100 text-emerald-800" : b.status === "Rejected" || b.status === "Cancelled" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(b.status)}</span>
+            ${(b.category === "Guesthouses" && b.checkedOutAt)
+              ? `<span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-white text-[10px] font-bold">🏁 Checked Out</span>`
+              : b.checkedInAt
+                ? `<span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">✅ Checked In</span>`
+                : b.checkInStatus === "Pending Vendor"
+                  ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">🔔 Check-In Pending</span>`
+                  : ""}
+          </div>
         </div>
       `).join("");
     }
@@ -944,9 +967,9 @@
           box.innerHTML = `
             <div class="font-bold text-slate-800 text-sm">Monthly Bookings &amp; Slips Report (${label})</div>
             <table class="w-full text-left border-collapse">
-              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-1.5">ID</th><th>Date</th><th>Customer</th><th>Service</th><th>Amount</th><th>Status</th></tr></thead>
+              <thead><tr class="border-b border-slate-200 text-slate-500"><th class="py-1.5">ID</th><th>Date</th><th>Customer</th><th>Service</th><th>Amount</th><th>Status</th><th>Check-In / Out</th></tr></thead>
               <tbody class="divide-y divide-slate-200">
-                ${scopedBookings.length ? scopedBookings.map(b => `<tr><td class="py-1.5 font-semibold">${escapeHtml(b.id)}</td><td>${b.date}</td><td>${escapeHtml(b.customer)}</td><td>${escapeHtml(b.service)}</td><td>${b.amountMvr.toLocaleString()} MVR</td><td>${b.status}</td></tr>`).join("") : `<tr><td colspan="6" class="py-3 text-center text-slate-400">No bookings for ${label}</td></tr>`}
+                ${scopedBookings.length ? scopedBookings.map(b => `<tr><td class="py-1.5 font-semibold">${escapeHtml(b.id)}</td><td>${escapeHtml(b.date || b.checkIn || "—")}</td><td>${escapeHtml(b.customer)}</td><td>${escapeHtml(b.service)}</td><td>${(b.amountMvr || 0).toLocaleString()} MVR</td><td>${escapeHtml(b.status)}</td><td class="text-[11px]">${b.checkedInAt ? "In: " + escapeHtml(b.checkedInAt) : (b.checkInStatus === "Pending Vendor" ? "In: Pending Approval" : "In: —")}${b.category === "Guesthouses" && b.checkedOutAt ? "<br/>Out: " + escapeHtml(b.checkedOutAt) : ""}</td></tr>`).join("") : `<tr><td colspan="7" class="py-3 text-center text-slate-400">No bookings for ${label}</td></tr>`}
               </tbody>
             </table>`;
         } else {
