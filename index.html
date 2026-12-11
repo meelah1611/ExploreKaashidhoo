@@ -1370,11 +1370,13 @@
       list.innerHTML = myList.map(b => {
         const isClosed = b.status === "Rejected" || b.status === "Cancelled";
         const isPaid = b.status === "Confirmed & Paid";
-        const isDone = isPaid || b.status === "Stage 2 Confirmed";
+        const isCashConfirmed = b.status === "Cash Confirmed";
+        const isDone = isPaid || isCashConfirmed || b.status === "Stage 2 Confirmed";
         const stepNum = isClosed ? 0 : isDone ? 4 : b.bill ? 3 : (b.status === "Chat Open" || b.status === "Slip Uploaded") ? 2 : 1;
 
-        const badgeColor = isDone
+        const badgeColor = isPaid || b.status === "Stage 2 Confirmed"
           ? "bg-emerald-100 text-emerald-700"
+          : isCashConfirmed ? "bg-amber-100 text-amber-800"
           : isClosed ? "bg-rose-100 text-rose-700"
           : b.status === "Pending Vendor" ? "bg-amber-100 text-amber-700"
           : "bg-teal-100 text-teal-800";
@@ -1466,12 +1468,12 @@
             </div>` : "");
 
           const finalPasses = isDone ? `
-            <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2.5">
-              <div class="text-xs font-extrabold text-emerald-800">✓ Booking Confirmed! Your document is ready:</div>
+            <div class="p-3.5 rounded-xl ${isCashConfirmed ? "bg-amber-50 border border-amber-300" : "bg-emerald-50 border border-emerald-200"} space-y-2.5">
+              <div class="text-xs font-extrabold ${isCashConfirmed ? "text-amber-900" : "text-emerald-800"}">${isCashConfirmed ? "💵 Cash-on-Arrival Booking Confirmed (Unpaid — Pay on Arrival):" : "✓ Booking Confirmed &amp; Paid! Your pass is ready:"}</div>
               <div class="flex flex-wrap gap-2">
                 ${b.category === "Transport"
-                  ? `<button type="button" data-doc-type="ticket" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">View Boat Ticket</button>`
-                  : `<button type="button" data-doc-type="invoice" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">${b.category === "Guesthouses" ? "View Guesthouse Pass" : b.category === "Rentals" ? "View Rental Pass" : "View Excursion Pass"}</button>`}
+                  ? `<button type="button" data-doc-type="ticket" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl ${isCashConfirmed ? "bg-amber-600 hover:bg-amber-700" : "bg-blue-600 hover:bg-blue-700"} text-white text-xs font-bold">${isCashConfirmed ? "View Unpaid Boat Ticket (Pay Cash)" : "View Paid Boat Ticket"}</button>`
+                  : `<button type="button" data-doc-type="invoice" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl ${isCashConfirmed ? "bg-amber-600 hover:bg-amber-700" : "bg-teal-700 hover:bg-teal-800"} text-white text-xs font-bold">${isCashConfirmed ? (b.category === "Guesthouses" ? "View Unpaid Guesthouse Pass (Pay Cash)" : b.category === "Rentals" ? "View Unpaid Rental Pass (Pay Cash)" : "View Unpaid Excursion Pass (Pay Cash)") : (b.category === "Guesthouses" ? "View Paid Guesthouse Pass" : b.category === "Rentals" ? "View Paid Rental Pass" : "View Paid Excursion Pass")}</button>`}
               </div>
             </div>` : "";
 
@@ -2843,15 +2845,17 @@
           const seatListStr = assignedSeats.join(", ");
           const tripTimeStr = b.tripTime || "07:00";
           const tripRouteStr = b.tripRoute || "Malé → Kaashidhoo";
-          const qrData = encodeURIComponent(`EK|${b.id}|${b.date || ""}|${tripTimeStr}|${seatListStr}|PAID`);
+          const isUnpaidCash = b.status === "Cash Confirmed";
+          const qrData = encodeURIComponent(`https://meelah1611.github.io/ExploreKaashidhoo/vendor.html?verify=${encodeURIComponent(b.id)}`);
           const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
-          document.getElementById("cdmTitle").textContent = "Official Speedboat Ticket";
+          document.getElementById("cdmTitle").textContent = isUnpaidCash ? "Unpaid Speedboat Ticket (Pay Cash on Arrival)" : "Paid Speedboat Ticket";
           document.getElementById("cdmBody").innerHTML = `
-            <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-700 via-teal-600 to-emerald-600 text-white space-y-3 shadow-lg">
+            <div class="p-4 rounded-2xl bg-gradient-to-br ${isUnpaidCash ? "from-amber-600 via-orange-600 to-amber-500" : "from-blue-700 via-teal-600 to-emerald-600"} text-white space-y-3 shadow-lg">
               <div class="flex items-center justify-between border-b border-white/20 pb-2">
                 <span class="text-[10px] uppercase tracking-wider font-bold opacity-90">⚓ Explore Kaashidhoo • Speedboat Ticket</span>
-                <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">CONFIRMED &amp; PAID</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">${isUnpaidCash ? "PAY CASH ON ARRIVAL • UNPAID" : "PAID BOOKING"}</span>
               </div>
+              ${isUnpaidCash ? `<div class="px-2.5 py-1.5 rounded-lg bg-black/20 text-[11px] font-bold">💵 Customer chose Pay Cash on Arrival — payment due upon boarding.</div>` : ""}
               <div class="flex items-center justify-between gap-3">
                 <div>
                   <div class="text-lg font-extrabold">${escapeHtml(b.title)}</div>
@@ -2877,7 +2881,7 @@
                 </div>
               </div>` : ""}
               <div class="pt-1 flex items-center justify-between text-xs font-bold border-t border-white/20">
-                <span>Total Paid: ${formatPrice(total)}</span>
+                <span>${isUnpaidCash ? "Due on Arrival" : "Total Paid"}: ${formatPrice(total)}</span>
                 <span>Vendor: ${escapeHtml(b.vendor || "")}</span>
               </div>
             </div>`;
@@ -2898,8 +2902,9 @@
           const isGh = b.category === "Guesthouses";
           const isRent = b.category === "Rentals";
           const passLabel = isGh ? "🏨 Explore Kaashidhoo • Guesthouse Pass" : isRent ? "🛵 Explore Kaashidhoo • Rental Pass" : "🌴 Explore Kaashidhoo • Excursion Pass";
-          const gradCls = isGh ? "from-teal-700 via-emerald-600 to-cyan-600" : isRent ? "from-slate-800 via-teal-700 to-emerald-600" : "from-cyan-700 via-teal-600 to-emerald-600";
-          const qrData = encodeURIComponent(`EK|${b.id}|${b.date || ""}|${b.category}|PAID`);
+          const isUnpaidCash = b.status === "Cash Confirmed";
+          const gradCls = isUnpaidCash ? "from-amber-600 via-orange-600 to-amber-500" : isGh ? "from-teal-700 via-emerald-600 to-cyan-600" : isRent ? "from-slate-800 via-teal-700 to-emerald-600" : "from-cyan-700 via-teal-600 to-emerald-600";
+          const qrData = encodeURIComponent(`https://meelah1611.github.io/ExploreKaashidhoo/vendor.html?verify=${encodeURIComponent(b.id)}`);
           const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
           const gridRows = isGh
             ? `<div><span class="opacity-75 block text-[10px]">Booking ID</span><strong>${escapeHtml(b.id)}</strong></div>
@@ -2915,13 +2920,14 @@
                  <div><span class="opacity-75 block text-[10px]">Excursion Date</span><strong>${escapeHtml(b.date || "—")}</strong></div>
                  <div><span class="opacity-75 block text-[10px]">Guests</span><strong>${b.qty || 1} Person(s)</strong></div>
                  <div><span class="opacity-75 block text-[10px]">Payment</span><strong>${escapeHtml(b.payMethod || "Paid")}</strong></div>`;
-          document.getElementById("cdmTitle").textContent = isGh ? "Official Guesthouse Pass" : isRent ? "Official Rental Pass" : "Official Excursion Pass";
+          document.getElementById("cdmTitle").textContent = (isUnpaidCash ? "Unpaid " : "Paid ") + (isGh ? "Guesthouse Pass" : isRent ? "Rental Pass" : "Excursion Pass");
           document.getElementById("cdmBody").innerHTML = `
             <div class="p-4 rounded-2xl bg-gradient-to-br ${gradCls} text-white space-y-3 shadow-lg">
               <div class="flex items-center justify-between border-b border-white/20 pb-2">
                 <span class="text-[10px] uppercase tracking-wider font-bold opacity-90">${passLabel}</span>
-                <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">CONFIRMED &amp; PAID</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">${isUnpaidCash ? "PAY CASH ON ARRIVAL • UNPAID" : "PAID BOOKING"}</span>
               </div>
+              ${isUnpaidCash ? `<div class="px-2.5 py-1.5 rounded-lg bg-black/20 text-[11px] font-bold">💵 Customer chose Pay Cash on Arrival — payment due at check-in/pickup.</div>` : ""}
               <div class="flex items-center justify-between gap-3">
                 <div>
                   <div class="text-lg font-extrabold">${escapeHtml(b.title)}</div>
@@ -2934,7 +2940,7 @@
                 ${gridRows}
               </div>
               <div class="pt-1 flex items-center justify-between text-xs font-bold border-t border-white/20">
-                <span>Total Paid: ${formatPrice(total)}</span>
+                <span>${isUnpaidCash ? "Due on Arrival" : "Total Paid"}: ${formatPrice(total)}</span>
                 <span>Vendor: ${escapeHtml(b.vendor || "")}</span>
               </div>
             </div>
