@@ -2619,7 +2619,7 @@
       try {
         const urlVerify = new URLSearchParams(window.location.search).get("verify");
         if (urlVerify) {
-          setTimeout(() => verifyBookingPass(urlVerify), 600);
+          window.location.replace("verify.html?id=" + encodeURIComponent(urlVerify));
         }
       } catch (e) {}
 
