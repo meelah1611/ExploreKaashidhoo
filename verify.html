@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explore Kaashidhoo — Agent Pass Verification</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <style>
+    @keyframes ekRippleAnim {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.75; }
+      100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    }
+    @keyframes ekBtnPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.94); }
+      75% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .ek-click-ripple {
+      position: fixed;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 99999;
+      background: radial-gradient(circle, rgba(20,184,166,0.45) 0%, rgba(14,165,233,0.22) 55%, rgba(20,184,166,0) 75%);
+      border: 2px solid rgba(20,184,166,0.55);
+      animation: ekRippleAnim 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .ek-btn-pop {
+      animation: ekBtnPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-6">
+  <div class="max-w-xl mx-auto space-y-4">
+    <header class="rounded-2xl bg-slate-900 border border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-[11px] font-bold uppercase tracking-wider text-teal-400">Explore Kaashidhoo • Agent Pass Check</div>
+        <h1 class="text-lg font-extrabold text-white">Verify Customer Booking Pass</h1>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-teal-500/20 border border-teal-400/30 text-teal-300 text-[11px] font-bold">No Login Required</span>
+    </header>
+
+    <div class="rounded-2xl bg-white text-slate-900 p-4 shadow-xl space-y-3">
+      <div class="flex flex-wrap gap-2">
+        <input id="agentVerifyInput" type="text" placeholder="Enter Booking ID (e.g. EK-1321)" class="flex-1 min-w-[170px] px-3 py-2 rounded-xl border border-slate-200 text-sm font-semibold uppercase" />
+        <button id="agentVerifyBtn" type="button" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">Verify</button>
+        <button id="agentScanBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">📷 Scan QR</button>
+      </div>
+      <p class="text-[11px] text-slate-500">Scan a customer's pass QR code or enter their Booking ID to check live pass validity, payment slip, and ID / Passport.</p>
+    </div>
+
+    <div id="agentQrBox" class="hidden rounded-2xl bg-white text-slate-900 p-4 shadow-xl space-y-3 text-center">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-800">Point camera at customer's pass QR</span>
+        <button id="agentCloseQrBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Close Camera</button>
+      </div>
+      <video id="agentQrVideo" autoplay playsinline muted class="w-full h-60 bg-black rounded-xl object-cover"></video>
+      <div id="agentQrStatus" class="text-xs text-slate-600 font-semibold">Starting camera…</div>
+    </div>
+
+    <div id="agentVerifyResult" class="hidden"></div>
+  </div>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyApcsfeIpM6dqsdH8DGt3irAIvx1lp9vTk",
+      authDomain: "explore--kaashidhoo.firebaseapp.com",
+      projectId: "explore--kaashidhoo",
+      storageBucket: "explore--kaashidhoo.firebasestorage.app",
+      messagingSenderId: "81724654035",
+      appId: "1:81724654035:web:b53ee034249f901f7ef26"
+    };
+    let fbDb = null;
+    try {
+      if (window.firebase && !firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      if (window.firebase) fbDb = firebase.firestore();
+    } catch (e) {}
+
+    function escapeHtml(s) {
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function extractBookingId(raw) {
+      const s = String(raw || "").trim();
+      if (!s) return "";
+      try {
+        if (s.includes("id=") || s.includes("verify=")) {
+          const u = new URL(s);
+          const v = u.searchParams.get("id") || u.searchParams.get("verify");
+          if (v) return v.trim().toUpperCase();
+        }
+      } catch (e) {}
+      if (s.includes("|")) {
+        const parts = s.split("|");
+        if (parts[1]) return parts[1].trim().toUpperCase();
+      }
+      const m = s.match(/EK-[A-Z0-9]+/i);
+      return (m ? m[0] : s).toUpperCase();
+    }
+
+    async function runVerification(rawInput) {
+      const q = extractBookingId(rawInput);
+      const box = document.getElementById("agentVerifyResult");
+      if (!q || !box) return;
+      document.getElementById("agentVerifyInput").value = q;
+      box.classList.remove("hidden");
+      box.innerHTML = `<div class="rounded-2xl bg-white text-slate-700 p-4 text-xs font-semibold shadow-xl">Checking live booking record for ${escapeHtml(q)}…</div>`;
+
+      let b = null;
+      if (fbDb) {
+        try {
+          const snap = await fbDb.collection("bookings").doc(q).get();
+          if (snap && snap.exists) b = { id: snap.id, ...snap.data() };
+        } catch (e) {}
+      }
+      if (!b) {
+        try {
+          const localBks = JSON.parse(localStorage.getItem("ek_bookings_v1") || "[]");
+          b = localBks.find(x => (x.id || "").toUpperCase() === q) || null;
+        } catch (e) {}
+      }
+      if (!b) {
+        box.innerHTML = `
+          <div class="rounded-2xl bg-rose-50 border-2 border-rose-400 text-rose-950 p-5 shadow-xl space-y-1">
+            <div class="font-extrabold text-base">✕ FAKE / INVALID PASS</div>
+            <div class="text-xs">No booking record exists for <strong>${escapeHtml(q)}</strong>. Do not accept this pass.</div>
+          </div>`;
+        return;
+      }
+
+      let kyc = null;
+      if (fbDb) {
+        try {
+          if (b.customerUid) {
+            const uDoc = await fbDb.collection("users").doc(b.customerUid).get();
+            if (uDoc && uDoc.exists) kyc = uDoc.data();
+          }
+          if (!kyc && b.customerPhone) {
+            const uSnap = await fbDb.collection("users").where("phone", "==", b.customerPhone).limit(1).get();
+            if (uSnap && !uSnap.empty) kyc = uSnap.docs[0].data();
+          }
+        } catch (e) {}
+      }
+
+      const isPaid = b.status === "Confirmed & Paid";
+      const isCash = b.status === "Cash Confirmed";
+      const totalAmt = (b.bill && b.bill.totalMvr) ? b.bill.totalMvr : (b.amountMvr || 0);
+      const seatsStr = (b.seats && b.seats.length) ? b.seats.join(", ") : `${b.qty || 1} Seat(s)`;
+      const statusBanner = isPaid
+        ? "✓ VALID PAID PASS"
+        : isCash
+          ? `💵 VALID BOOKING — CASH ON ARRIVAL DUE (${totalAmt.toLocaleString()} MVR)`
+          : `✕ NOT VALID FOR BOARDING / CHECK-IN (${escapeHtml(b.status)})`;
+
+      box.innerHTML = `
+        <div class="rounded-2xl border-2 ${isPaid ? "bg-emerald-50 border-emerald-400 text-emerald-950" : isCash ? "bg-amber-50 border-amber-400 text-amber-950" : "bg-rose-50 border-rose-400 text-rose-950"} p-4 shadow-xl text-xs space-y-3">
+          <div class="font-extrabold text-base">${statusBanner}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-white rounded-xl p-3 border border-black/10 text-slate-900">
+            <div><strong>Booking ID:</strong> ${escapeHtml(b.id)}</div>
+            <div><strong>Guest / Passenger:</strong> ${escapeHtml((kyc && kyc.name) || b.customer || "Guest")}</div>
+            <div><strong>Service:</strong> ${escapeHtml(b.service || b.title || "")} (${escapeHtml(b.category || "")})</div>
+            <div><strong>Vendor:</strong> ${escapeHtml(b.vendor || "—")}</div>
+            <div><strong>Total &amp; Method:</strong> ${totalAmt.toLocaleString()} MVR • ${escapeHtml(b.payMethod || "—")}</div>
+            <div><strong>Status:</strong> ${escapeHtml(b.status)}</div>
+            ${b.category === "Transport"
+              ? `<div><strong>Route:</strong> ${escapeHtml(b.tripRoute || "Malé → Kaashidhoo")}</div>
+                 <div><strong>Date &amp; Dep:</strong> ${escapeHtml(b.date || "—")} at ${escapeHtml(b.tripTime || "07:00")} • <strong>Seats:</strong> ${escapeHtml(seatsStr)}</div>`
+              : b.category === "Guesthouses"
+                ? `<div><strong>Check-In:</strong> ${escapeHtml(b.checkIn || b.date || "—")}</div>
+                   <div><strong>Check-Out:</strong> ${escapeHtml(b.checkOut || "—")} (${b.nights || 1} nights, ${b.qty || 1} room)</div>`
+                : `<div><strong>Date:</strong> ${escapeHtml(b.date || "—")}</div>
+                   <div><strong>Quantity:</strong> ${b.qty || 1}</div>`}
+            ${b.isRoundTrip && b.returnDate ? `<div class="sm:col-span-2 pt-1 border-t border-slate-200"><strong>Return Leg:</strong> ${escapeHtml(b.returnDate)} • ${escapeHtml(b.returnRoute || "Kaashidhoo → Malé")} at ${escapeHtml(b.returnTime || "15:00")} • <strong>Seats:</strong> ${escapeHtml((b.returnSeats || b.seats || []).join(", "))}</div>` : ""}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-slate-900">
+            <div class="bg-white rounded-xl p-3 border border-black/10 space-y-1.5">
+              <div class="font-bold text-slate-800">💳 Payment Slip</div>
+              ${b.slipDataUrl
+                ? `<a href="${b.slipDataUrl}" target="_blank" class="block"><img src="${b.slipDataUrl}" alt="Payment Slip" class="w-full max-h-52 object-contain rounded-lg border border-slate-200 bg-slate-50" /></a>`
+                : `<div class="text-[11px] text-slate-500 py-5 text-center bg-slate-50 rounded-lg">${isPaid ? "Confirmed (" + escapeHtml(b.payMethod || "Paid") + ") — no slip image attached." : "No bank transfer slip uploaded."}</div>`}
+            </div>
+            <div class="bg-white rounded-xl p-3 border border-black/10 space-y-1.5">
+              <div class="font-bold text-slate-800">🪪 Customer ID / Passport</div>
+              ${kyc && kyc.idImageDataUrl
+                ? `<a href="${kyc.idImageDataUrl}" target="_blank" class="block"><img src="${kyc.idImageDataUrl}" alt="Customer ID / Passport" class="w-full max-h-52 object-contain rounded-lg border border-slate-200 bg-slate-50" /></a>`
+                : `<div class="text-[11px] text-slate-500 py-5 text-center bg-slate-50 rounded-lg">No KYC ID / Passport image on file.</div>`}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    document.getElementById("agentVerifyBtn").addEventListener("click", () => {
+      runVerification(document.getElementById("agentVerifyInput").value);
+    });
+
+    let qrStream = null;
+    let qrTimer = null;
+    function stopScanner() {
+      if (qrTimer) { clearInterval(qrTimer); qrTimer = null; }
+      if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+      document.getElementById("agentQrBox").classList.add("hidden");
+    }
+    document.getElementById("agentCloseQrBtn").addEventListener("click", stopScanner);
+    document.getElementById("agentScanBtn").addEventListener("click", async () => {
+      const box = document.getElementById("agentQrBox");
+      const video = document.getElementById("agentQrVideo");
+      const status = document.getElementById("agentQrStatus");
+      box.classList.remove("hidden");
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.textContent = "Camera unavailable. Enter Booking ID manually above.";
+        return;
+      }
+      try {
+        qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.srcObject = qrStream;
+        if ("BarcodeDetector" in window) {
+          const detector = new BarcodeDetector({ formats: ["qr_code"] });
+          status.textContent = "Scanning… point camera at the QR code.";
+          qrTimer = setInterval(async () => {
+            if (!video.videoWidth) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes && codes.length && codes[0].rawValue) {
+                const val = codes[0].rawValue;
+                stopScanner();
+                runVerification(val);
+              }
+            } catch (e) {}
+          }, 350);
+        } else {
+          status.textContent = "Use your phone's built-in camera app to scan the QR code, or enter Booking ID above.";
+        }
+      } catch (e) {
+        status.textContent = "Camera permission denied. Enter Booking ID manually above.";
+      }
+    });
+
+    (function autoCheckUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get("id") || params.get("verify");
+      if (id) runVerification(id);
+    })();
+
+    document.addEventListener("click", function (e) {
+      const btn = e.target && e.target.closest ? e.target.closest("button, [role='button']") : null;
+      if (!btn || btn.disabled) return;
+      btn.classList.remove("ek-btn-pop");
+      void btn.offsetWidth;
+      btn.classList.add("ek-btn-pop");
+      setTimeout(() => btn.classList.remove("ek-btn-pop"), 300);
+      const rect = btn.getBoundingClientRect();
+      const x = (e.clientX && e.clientX > 0) ? e.clientX : (rect.left + rect.width / 2);
+      const y = (e.clientY && e.clientY > 0) ? e.clientY : (rect.top + rect.height / 2);
+      const ripple = document.createElement("span");
+      ripple.className = "ek-click-ripple";
+      ripple.style.left = x + "px";
+      ripple.style.top = y + "px";
+      document.body.appendChild(ripple);
+      setTimeout(() => ripple.remove(), 500);
+    }, true);
+  </script>
+</body>
+</html>

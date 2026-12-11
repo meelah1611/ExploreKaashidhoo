@@ -2846,7 +2846,7 @@
           const tripTimeStr = b.tripTime || "07:00";
           const tripRouteStr = b.tripRoute || "Malé → Kaashidhoo";
           const isUnpaidCash = b.status === "Cash Confirmed";
-          const qrData = encodeURIComponent(`https://meelah1611.github.io/ExploreKaashidhoo/vendor.html?verify=${encodeURIComponent(b.id)}`);
+          const qrData = encodeURIComponent(`https://meelah1611.github.io/ExploreKaashidhoo/verify.html?id=${encodeURIComponent(b.id)}`);
           const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
           document.getElementById("cdmTitle").textContent = isUnpaidCash ? "Unpaid Speedboat Ticket (Pay Cash on Arrival)" : "Paid Speedboat Ticket";
           document.getElementById("cdmBody").innerHTML = `
@@ -2904,7 +2904,7 @@
           const passLabel = isGh ? "🏨 Explore Kaashidhoo • Guesthouse Pass" : isRent ? "🛵 Explore Kaashidhoo • Rental Pass" : "🌴 Explore Kaashidhoo • Excursion Pass";
           const isUnpaidCash = b.status === "Cash Confirmed";
           const gradCls = isUnpaidCash ? "from-amber-600 via-orange-600 to-amber-500" : isGh ? "from-teal-700 via-emerald-600 to-cyan-600" : isRent ? "from-slate-800 via-teal-700 to-emerald-600" : "from-cyan-700 via-teal-600 to-emerald-600";
-          const qrData = encodeURIComponent(`https://meelah1611.github.io/ExploreKaashidhoo/vendor.html?verify=${encodeURIComponent(b.id)}`);
+          const qrData = encodeURIComponent(`https://meelah1611.github.io/ExploreKaashidhoo/verify.html?id=${encodeURIComponent(b.id)}`);
           const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
           const gridRows = isGh
             ? `<div><span class="opacity-75 block text-[10px]">Booking ID</span><strong>${escapeHtml(b.id)}</strong></div>
