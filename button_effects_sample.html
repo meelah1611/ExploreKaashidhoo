@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Explore Kaashidhoo — Button Click Effects Sample</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @keyframes ekRippleAnim {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.75; }
+      100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    }
+    @keyframes ekBtnPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.94); }
+      75% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .ek-click-ripple {
+      position: fixed;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 99999;
+      background: radial-gradient(circle, rgba(20,184,166,0.45) 0%, rgba(14,165,233,0.22) 55%, rgba(20,184,166,0) 75%);
+      border: 2px solid rgba(20,184,166,0.55);
+      animation: ekRippleAnim 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .ek-btn-pop {
+      animation: ekBtnPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ek-click-ripple, .ek-btn-pop { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
+  <div class="w-full max-w-xl rounded-3xl bg-white text-slate-900 shadow-2xl border border-slate-200 p-6 sm:p-8 space-y-6">
+    <div class="space-y-1">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold">
+        Explore Kaashidhoo • Interactive Preview
+      </div>
+      <h1 class="text-xl font-extrabold text-slate-900">Button Click Effects Sample</h1>
+      <p class="text-xs text-slate-500">Tap or click any button below to see the spring-pop and teal/sky ripple burst added across all three portals.</p>
+    </div>
+
+    <div class="space-y-3">
+      <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Primary Portal Actions</div>
+      <div class="flex flex-wrap gap-3">
+        <button type="button" class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold shadow-md">Book Now</button>
+        <button type="button" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md">Confirm Payment</button>
+        <button type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-md">Preview Listings</button>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Speedboat Schedule &amp; Seat Buttons</div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button type="button" class="px-3 py-1.5 rounded-lg bg-teal-50 border border-teal-200 text-teal-800 text-xs font-bold hover:bg-teal-100">Malé → Kaashidhoo • 07:00</button>
+        <button type="button" class="px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold hover:bg-sky-100">Kaashidhoo → Malé • 15:00</button>
+        <button type="button" class="w-10 h-9 rounded-lg border border-teal-500 bg-white text-teal-700 text-xs font-bold hover:bg-teal-50">1A</button>
+        <button type="button" class="w-10 h-9 rounded-lg border border-teal-600 bg-teal-600 text-white text-xs font-bold">1B</button>
+      </div>
+    </div>
+
+    <div class="space-y-3">
+      <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Admin &amp; Chat Actions</div>
+      <div class="flex flex-wrap gap-2.5">
+        <button type="button" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">View Customer ID / Passport</button>
+        <button type="button" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold">★ Submit Review</button>
+        <button type="button" class="px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-bold">Request Cancel</button>
+      </div>
+    </div>
+
+    <div id="clickLog" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 font-semibold">
+      Waiting for your click…
+    </div>
+  </div>
+
+  <script>
+    (function initButtonClickEffects() {
+      let count = 0;
+      document.addEventListener("click", function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest("button, [role='button'], .hud-btn") : null;
+        if (!btn || btn.disabled) return;
+        count++;
+        const log = document.getElementById("clickLog");
+        if (log) log.textContent = `Click #${count}: "${btn.textContent.trim()}" — ripple + spring pop played!`;
+
+        btn.classList.remove("ek-btn-pop");
+        void btn.offsetWidth;
+        btn.classList.add("ek-btn-pop");
+        setTimeout(() => btn.classList.remove("ek-btn-pop"), 300);
+
+        const rect = btn.getBoundingClientRect();
+        const x = (e.clientX && e.clientX > 0) ? e.clientX : (rect.left + rect.width / 2);
+        const y = (e.clientY && e.clientY > 0) ? e.clientY : (rect.top + rect.height / 2);
+        const ripple = document.createElement("span");
+        ripple.className = "ek-click-ripple";
+        ripple.style.left = x + "px";
+        ripple.style.top = y + "px";
+        document.body.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 500);
+      }, true);
+    })();
+  </script>
+</body>
+</html>

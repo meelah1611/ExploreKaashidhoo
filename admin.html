@@ -30,6 +30,35 @@
       height: 100% !important;
       cursor: grab;
     }
+
+    /* Global Button Click Animations (Ripple + Tactile Pop) */
+    @keyframes ekRippleAnim {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.75; }
+      100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    }
+    @keyframes ekBtnPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.94); }
+      75% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .ek-click-ripple {
+      position: fixed;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 99999;
+      background: radial-gradient(circle, rgba(20,184,166,0.45) 0%, rgba(14,165,233,0.22) 55%, rgba(20,184,166,0) 75%);
+      border: 2px solid rgba(20,184,166,0.55);
+      animation: ekRippleAnim 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .ek-btn-pop {
+      animation: ekBtnPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ek-click-ripple, .ek-btn-pop { animation: none !important; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-16">
@@ -1523,6 +1552,29 @@
         }
       });
     });
+
+    // Global animated visual effect on every button click
+    (function initButtonClickEffects() {
+      if (window.__ekClickFxReady) return;
+      window.__ekClickFxReady = true;
+      document.addEventListener("click", function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest("button, [role='button'], .hud-btn") : null;
+        if (!btn || btn.disabled) return;
+        btn.classList.remove("ek-btn-pop");
+        void btn.offsetWidth;
+        btn.classList.add("ek-btn-pop");
+        setTimeout(() => btn.classList.remove("ek-btn-pop"), 300);
+        const rect = btn.getBoundingClientRect();
+        const x = (e.clientX && e.clientX > 0) ? e.clientX : (rect.left + rect.width / 2);
+        const y = (e.clientY && e.clientY > 0) ? e.clientY : (rect.top + rect.height / 2);
+        const ripple = document.createElement("span");
+        ripple.className = "ek-click-ripple";
+        ripple.style.left = x + "px";
+        ripple.style.top = y + "px";
+        document.body.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 500);
+      }, true);
+    })();
   </script>
 </body>
 </html>

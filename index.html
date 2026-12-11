@@ -131,6 +131,35 @@
       border-color: rgba(20, 184, 166, 0.65);
       box-shadow: 0 14px 30px -10px rgba(13, 148, 136, 0.16);
     }
+
+    /* Global Button Click Animations (Ripple + Tactile Pop) */
+    @keyframes ekRippleAnim {
+      0% { transform: translate(-50%, -50%) scale(0.2); opacity: 0.75; }
+      100% { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+    }
+    @keyframes ekBtnPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(0.94); }
+      75% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+    .ek-click-ripple {
+      position: fixed;
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      pointer-events: none;
+      z-index: 99999;
+      background: radial-gradient(circle, rgba(20,184,166,0.45) 0%, rgba(14,165,233,0.22) 55%, rgba(20,184,166,0) 75%);
+      border: 2px solid rgba(20,184,166,0.55);
+      animation: ekRippleAnim 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .ek-btn-pop {
+      animation: ekBtnPop 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ek-click-ripple, .ek-btn-pop { animation: none !important; }
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen pb-24">
@@ -1320,6 +1349,7 @@
 
     // My Bookings & Live Chat
     let activeCustomerBookingId = null;
+    const customerBkSubTab = {};
     let seenCustomerMsgs = {};
     const vendorContactCache = {};
     try { seenCustomerMsgs = JSON.parse(localStorage.getItem("ek_cust_seen_msgs") || "{}"); } catch (e) {}
@@ -1441,7 +1471,7 @@
               <div class="flex flex-wrap gap-2">
                 ${b.category === "Transport"
                   ? `<button type="button" data-doc-type="ticket" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-blue-600 text-white text-xs font-bold">View Boat Ticket</button>`
-                  : `<button type="button" data-doc-type="invoice" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold">View Booking Invoice</button>`}
+                  : `<button type="button" data-doc-type="invoice" data-doc-bk="${escapeHtml(b.id)}" class="cust-doc-btn flex-1 py-2 px-3 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-bold">${b.category === "Guesthouses" ? "View Guesthouse Pass" : b.category === "Rentals" ? "View Rental Pass" : "View Excursion Pass"}</button>`}
               </div>
             </div>` : "";
 
@@ -1473,25 +1503,24 @@
               </div>
             </div>` : `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">✕ This booking was cancelled and any locked seats/dates were released.</div>`;
 
-          bodyHtml = `
-            <div class="mt-3 space-y-3">
-              ${finalPasses}
-              ${reviewSection}
-              ${billSection}
-              ${manageSection}
+          const activeSub = customerBkSubTab[b.id] || "chat";
+          const chatPane = `
               <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <span class="text-xs font-bold text-slate-800">💬 Chat with ${escapeHtml(b.vendor)}</span>
                   ${!isDone ? `<button type="button" data-toggle-extras="${escapeHtml(b.id)}" class="toggle-extras-btn text-[11px] font-bold text-teal-700 hover:underline">+ Request Extras</button>` : ""}
                 </div>
                 ${(() => {
+                  if (!isDone) {
+                    return `<div class="p-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] text-slate-600 font-semibold">🔒 Vendor phone &amp; WhatsApp unlock once payment is confirmed.</div>`;
+                  }
                   const vc = vendorContactCache[b.vendor] || {};
                   const rawNum = (vc.phone || vc.viber || "").trim();
                   const digits = rawNum.replace(/[^0-9]/g, "");
                   if (!digits) return "";
                   const msgTxt = encodeURIComponent("Hi " + (b.vendor || "") + ", regarding booking " + b.id + " (" + b.title + ") for harbour pickup/check-in.");
                   return `<div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span class="font-bold text-teal-900">⚓ Harbour Pickup Quick-Contact</span>
+                    <span class="font-bold text-teal-900">⚓ Harbour Pickup Quick-Contact (${escapeHtml(rawNum)})</span>
                     <div class="flex items-center gap-1.5">
                       <a href="tel:${escapeHtml(rawNum.replace(/[^0-9+]/g, ""))}" class="px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-teal-800 font-bold hover:bg-teal-100">📞 Call</a>
                       <a href="https://wa.me/${digits}?text=${msgTxt}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">WhatsApp</a>
@@ -1511,11 +1540,28 @@
                   <input type="text" data-chat-input="${escapeHtml(b.id)}" placeholder="Write a message..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
                   <button type="button" data-send-chat="${escapeHtml(b.id)}" class="send-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">Send</button>
                 </div>
-              </div>
+              </div>`;
+          const payPane = `<div class="space-y-2.5">${billSection || `<div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">No bill items yet.</div>`}</div>`;
+          const managePane = `
+            <div class="space-y-2.5">
+              ${reviewSection}
+              ${manageSection}
               ${(b.category === "Guesthouses" || b.category === "Rentals") && !isClosed ? `
                 <div class="flex justify-end">
                   <button type="button" data-extend-bk="${escapeHtml(b.id)}" class="extend-bk-btn px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">+ Extend Stay / Rental</button>
                 </div>` : ""}
+            </div>`;
+          const subTabBar = `
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-bold">
+              <button type="button" data-subtab-bk="${escapeHtml(b.id)}" data-subtab="chat" class="cust-subtab-btn py-1.5 rounded-lg transition ${activeSub === "chat" ? "bg-white text-teal-800 shadow-sm" : "text-slate-600 hover:text-slate-900"}">💬 Chat</button>
+              <button type="button" data-subtab-bk="${escapeHtml(b.id)}" data-subtab="pay" class="cust-subtab-btn py-1.5 rounded-lg transition ${activeSub === "pay" ? "bg-white text-teal-800 shadow-sm" : "text-slate-600 hover:text-slate-900"}">💳 Bill &amp; Pay${b.bill && !isPaid ? " •" : ""}</button>
+              <button type="button" data-subtab-bk="${escapeHtml(b.id)}" data-subtab="manage" class="cust-subtab-btn py-1.5 rounded-lg transition ${activeSub === "manage" ? "bg-white text-teal-800 shadow-sm" : "text-slate-600 hover:text-slate-900"}">⚙️ ${isDone ? "Rate / Change" : "Change / Cancel"}</button>
+            </div>`;
+          bodyHtml = `
+            <div class="mt-3 space-y-2.5">
+              ${finalPasses}
+              ${subTabBar}
+              ${activeSub === "pay" ? payPane : activeSub === "manage" ? managePane : chatPane}
             </div>`;
         }
 
@@ -2680,7 +2726,7 @@
         const newBk = {
           id: "EK-" + Math.floor(1050 + Math.random() * 900),
           customerUid: userAccount.uid || "",
-          customer: (userAccount.name || "Customer") + (userAccount.phone ? " (" + userAccount.phone + ")" : ""),
+          customer: userAccount.name || "Customer",
           customerPhone: userAccount.phone || "",
           listingId: item.id,
           category: item.category,
@@ -2849,18 +2895,51 @@
               <div class="flex justify-between pt-1 text-sm font-extrabold text-teal-700"><span>Total Confirmed</span><span>${formatPrice(total)}</span></div>
             </div>`;
         } else {
-          document.getElementById("cdmTitle").textContent = "Auto Invoice " + (b.invoiceId || ("INV-" + b.id));
+          const isGh = b.category === "Guesthouses";
+          const isRent = b.category === "Rentals";
+          const passLabel = isGh ? "🏨 Explore Kaashidhoo • Guesthouse Pass" : isRent ? "🛵 Explore Kaashidhoo • Rental Pass" : "🌴 Explore Kaashidhoo • Excursion Pass";
+          const gradCls = isGh ? "from-teal-700 via-emerald-600 to-cyan-600" : isRent ? "from-slate-800 via-teal-700 to-emerald-600" : "from-cyan-700 via-teal-600 to-emerald-600";
+          const qrData = encodeURIComponent(`EK|${b.id}|${b.date || ""}|${b.category}|PAID`);
+          const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
+          const gridRows = isGh
+            ? `<div><span class="opacity-75 block text-[10px]">Booking ID</span><strong>${escapeHtml(b.id)}</strong></div>
+               <div><span class="opacity-75 block text-[10px]">Rooms &amp; Nights</span><strong>${b.qty || 1} Room • ${b.nights || 1} Night(s)</strong></div>
+               <div><span class="opacity-75 block text-[10px]">Check-In</span><strong>${escapeHtml(b.checkIn || b.date || "—")}</strong></div>
+               <div><span class="opacity-75 block text-[10px]">Check-Out</span><strong>${escapeHtml(b.checkOut || "—")}</strong></div>`
+            : isRent
+              ? `<div><span class="opacity-75 block text-[10px]">Booking ID</span><strong>${escapeHtml(b.id)}</strong></div>
+                 <div><span class="opacity-75 block text-[10px]">Pickup Date</span><strong>${escapeHtml(b.date || "—")}</strong></div>
+                 <div><span class="opacity-75 block text-[10px]">Duration</span><strong>${b.qty || 1} Day(s)</strong></div>
+                 <div><span class="opacity-75 block text-[10px]">Payment</span><strong>${escapeHtml(b.payMethod || "Paid")}</strong></div>`
+              : `<div><span class="opacity-75 block text-[10px]">Booking ID</span><strong>${escapeHtml(b.id)}</strong></div>
+                 <div><span class="opacity-75 block text-[10px]">Excursion Date</span><strong>${escapeHtml(b.date || "—")}</strong></div>
+                 <div><span class="opacity-75 block text-[10px]">Guests</span><strong>${b.qty || 1} Person(s)</strong></div>
+                 <div><span class="opacity-75 block text-[10px]">Payment</span><strong>${escapeHtml(b.payMethod || "Paid")}</strong></div>`;
+          document.getElementById("cdmTitle").textContent = isGh ? "Official Guesthouse Pass" : isRent ? "Official Rental Pass" : "Official Excursion Pass";
           document.getElementById("cdmBody").innerHTML = `
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-              <div><strong>Invoice #:</strong> ${escapeHtml(b.invoiceId || ("INV-" + b.id))}</div>
-              <div><strong>Vendor:</strong> ${escapeHtml(b.vendor)}</div>
-              <div><strong>Customer:</strong> ${escapeHtml(userAccount.name || "Customer")}</div>
-              ${b.category === "Guesthouses" ? `<div><strong>Check-In:</strong> ${escapeHtml(b.checkIn || b.date)} • <strong>Check-Out:</strong> ${escapeHtml(b.checkOut || "—")} (${b.nights || 1} nights, ${b.qty} room)</div>` : `<div><strong>Date:</strong> ${escapeHtml(b.date)}</div>`}
-              <div><strong>Payment:</strong> ${escapeHtml(b.payMethod)}</div>
+            <div class="p-4 rounded-2xl bg-gradient-to-br ${gradCls} text-white space-y-3 shadow-lg">
+              <div class="flex items-center justify-between border-b border-white/20 pb-2">
+                <span class="text-[10px] uppercase tracking-wider font-bold opacity-90">${passLabel}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">CONFIRMED &amp; PAID</span>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <div class="text-lg font-extrabold">${escapeHtml(b.title)}</div>
+                  <div class="text-xs opacity-90">Kaashidhoo, Maldives</div>
+                  <div class="text-[11px] opacity-85 mt-1">Guest: <strong>${escapeHtml(userAccount.name || b.customer || "Guest")}</strong></div>
+                </div>
+                <img src="${qrUrl}" alt="Booking QR" class="w-20 h-20 rounded-xl bg-white p-1 shrink-0 shadow" onerror="this.style.display='none'" />
+              </div>
+              <div class="grid grid-cols-2 gap-2 bg-white/10 rounded-xl p-2.5 text-xs">
+                ${gridRows}
+              </div>
+              <div class="pt-1 flex items-center justify-between text-xs font-bold border-t border-white/20">
+                <span>Total Paid: ${formatPrice(total)}</span>
+                <span>Vendor: ${escapeHtml(b.vendor || "")}</span>
+              </div>
             </div>
-            <div class="space-y-1">
+            <div class="space-y-1 pt-1">
               ${items.map(i => `<div class="flex justify-between border-b border-slate-100 pb-1"><span>${escapeHtml(i.label)}</span><strong>${formatPrice(i.priceMvr)}</strong></div>`).join("")}
-              <div class="flex justify-between pt-1 text-sm font-extrabold text-teal-700"><span>Total Paid</span><span>${formatPrice(total)}</span></div>
             </div>`;
         }
         document.getElementById("custDocModal").classList.remove("hidden");
@@ -2931,6 +3010,12 @@
         const extBtn = e.target.closest(".extend-bk-btn");
         if (extBtn) {
           openExtendModal(extBtn.dataset.extendBk);
+          return;
+        }
+        const subTabBtn = e.target.closest(".cust-subtab-btn");
+        if (subTabBtn) {
+          customerBkSubTab[subTabBtn.dataset.subtabBk] = subTabBtn.dataset.subtab;
+          renderMyBookings();
           return;
         }
         const starBtn = e.target.closest(".rev-star-btn");
@@ -3091,6 +3176,29 @@
         }
       });
     });
+
+    // Global animated visual effect on every button click
+    (function initButtonClickEffects() {
+      if (window.__ekClickFxReady) return;
+      window.__ekClickFxReady = true;
+      document.addEventListener("click", function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest("button, [role='button'], .hud-btn") : null;
+        if (!btn || btn.disabled) return;
+        btn.classList.remove("ek-btn-pop");
+        void btn.offsetWidth;
+        btn.classList.add("ek-btn-pop");
+        setTimeout(() => btn.classList.remove("ek-btn-pop"), 300);
+        const rect = btn.getBoundingClientRect();
+        const x = (e.clientX && e.clientX > 0) ? e.clientX : (rect.left + rect.width / 2);
+        const y = (e.clientY && e.clientY > 0) ? e.clientY : (rect.top + rect.height / 2);
+        const ripple = document.createElement("span");
+        ripple.className = "ek-click-ripple";
+        ripple.style.left = x + "px";
+        ripple.style.top = y + "px";
+        document.body.appendChild(ripple);
+        setTimeout(() => ripple.remove(), 500);
+      }, true);
+    })();
   </script>
 </body>
 </html>
