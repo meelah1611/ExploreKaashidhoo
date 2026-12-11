@@ -24,7 +24,8 @@ service cloud.firestore {
 
     // Customer KYC Profiles
     match /users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow get: if true; // Allows verify.html single-ID lookup for Customer ID/Passport on scanned passes
+      allow list: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
       allow create: if isSignedIn()
         && request.auth.uid == uid
         && request.resource.data.verificationStatus == 'pending';
@@ -61,13 +62,15 @@ service cloud.firestore {
 
     // Bookings, Extensions & Stage 2 Signatures
     match /bookings/{bookingId} {
-      allow read: if isAdmin()
+      allow get: if true; // Allows no-login verify.html to look up a single Booking ID from QR scan
+      allow list: if isAdmin()
         || (isSignedIn() && (resource.data.customerUid == request.auth.uid || resource.data.vendorUid == request.auth.uid));
       allow create: if isVerifiedCustomer(request.auth.uid)
         && request.resource.data.customerUid == request.auth.uid
         && request.resource.data.status == 'Pending Vendor';
       allow update: if isAdmin()
-        || (isSignedIn() && (resource.data.customerUid == request.auth.uid || resource.data.vendorUid == request.auth.uid));
+        || (isSignedIn() && (resource.data.customerUid == request.auth.uid || resource.data.vendorUid == request.auth.uid))
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checkedInAt']);
       allow delete: if isAdmin();
 
       // Live Booking Chat Messages (only open to booking participants + Admin)

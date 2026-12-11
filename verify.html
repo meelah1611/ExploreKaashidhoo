@@ -150,17 +150,17 @@
 
       const isPaid = b.status === "Confirmed & Paid";
       const isCash = b.status === "Cash Confirmed";
+      const isValid = isPaid || isCash;
+      const isCheckedIn = Boolean(b.checkedInAt);
       const totalAmt = (b.bill && b.bill.totalMvr) ? b.bill.totalMvr : (b.amountMvr || 0);
       const seatsStr = (b.seats && b.seats.length) ? b.seats.join(", ") : `${b.qty || 1} Seat(s)`;
-      const statusBanner = isPaid
-        ? "✓ VALID PAID PASS"
-        : isCash
-          ? `💵 VALID BOOKING — CASH ON ARRIVAL DUE (${totalAmt.toLocaleString()} MVR)`
-          : `✕ NOT VALID FOR BOARDING / CHECK-IN (${escapeHtml(b.status)})`;
+      const statusBanner = isCheckedIn
+        ? `<div class="p-3 rounded-xl bg-rose-600 text-white font-extrabold text-sm">⚠️ ALREADY CHECKED IN at ${escapeHtml(b.checkedInAt)} — Do Not Allow Duplicate Entry!</div>`
+        : `<div class="font-extrabold text-base">${isPaid ? "✓ VALID PAID PASS" : isCash ? "💵 VALID BOOKING — CASH ON ARRIVAL DUE (" + totalAmt.toLocaleString() + " MVR)" : "✕ NOT VALID FOR BOARDING / CHECK-IN (" + escapeHtml(b.status) + ")"}</div>`;
 
       box.innerHTML = `
-        <div class="rounded-2xl border-2 ${isPaid ? "bg-emerald-50 border-emerald-400 text-emerald-950" : isCash ? "bg-amber-50 border-amber-400 text-amber-950" : "bg-rose-50 border-rose-400 text-rose-950"} p-4 shadow-xl text-xs space-y-3">
-          <div class="font-extrabold text-base">${statusBanner}</div>
+        <div class="rounded-2xl border-2 ${isCheckedIn ? "bg-rose-50 border-rose-400 text-rose-950" : isPaid ? "bg-emerald-50 border-emerald-400 text-emerald-950" : isCash ? "bg-amber-50 border-amber-400 text-amber-950" : "bg-rose-50 border-rose-400 text-rose-950"} p-4 shadow-xl text-xs space-y-3">
+          ${statusBanner}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-white rounded-xl p-3 border border-black/10 text-slate-900">
             <div><strong>Booking ID:</strong> ${escapeHtml(b.id)}</div>
             <div><strong>Guest / Passenger:</strong> ${escapeHtml((kyc && kyc.name) || b.customer || "Guest")}</div>
@@ -192,7 +192,29 @@
                 : `<div class="text-[11px] text-slate-500 py-5 text-center bg-slate-50 rounded-lg">No KYC ID / Passport image on file.</div>`}
             </div>
           </div>
+          ${isValid && !isCheckedIn ? `<button id="agentMarkCheckInBtn" data-bk-id="${escapeHtml(b.id)}" type="button" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-extrabold shadow-md">✓ Mark Boarded / Checked-In</button>` : ""}
         </div>`;
+      const ciBtn = document.getElementById("agentMarkCheckInBtn");
+      if (ciBtn) {
+        ciBtn.addEventListener("click", async () => {
+          const bkId = ciBtn.dataset.bkId;
+          const nowStr = new Date().toISOString().slice(0, 10) + " " + new Date().toTimeString().slice(0, 5);
+          if (fbDb) {
+            try {
+              await fbDb.collection("bookings").doc(bkId).set({ checkedInAt: nowStr }, { merge: true });
+            } catch (e) {}
+          }
+          try {
+            const localBks = JSON.parse(localStorage.getItem("ek_bookings_v1") || "[]");
+            const hit = localBks.find(x => (x.id || "").toUpperCase() === bkId.toUpperCase());
+            if (hit) {
+              hit.checkedInAt = nowStr;
+              localStorage.setItem("ek_bookings_v1", JSON.stringify(localBks));
+            }
+          } catch (e) {}
+          runVerification(bkId);
+        });
+      }
     }
 
     document.getElementById("agentVerifyBtn").addEventListener("click", () => {
