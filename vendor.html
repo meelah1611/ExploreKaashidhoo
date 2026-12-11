@@ -1070,6 +1070,8 @@
                  </div>
                </div>
                ${b.bill ? `<div class="p-2.5 rounded-lg bg-white border border-teal-200 text-[11px] flex justify-between items-center"><span><strong>Bill Submitted:</strong> ${(b.bill.items || []).length} item(s)</span><strong class="text-teal-700">${(b.bill.totalMvr || 0).toLocaleString()} MVR</strong></div>` : ""}
+                ${b.cancelRequest && b.cancelRequest.status === "Pending" ? `<div class="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-rose-900">⚠️ Customer Requested Cancellation</span><div class="flex gap-1.5"><button type="button" data-vapp-cancel="${escapeHtml(b.id)}" class="v-approve-cancel-btn px-2.5 py-1 rounded-lg bg-rose-600 text-white font-bold">Approve &amp; Release</button><button type="button" data-vdec-cancel="${escapeHtml(b.id)}" class="v-decline-cancel-btn px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-800 font-bold">Decline</button></div></div>` : ""}
+                ${b.rescheduleRequest && b.rescheduleRequest.status === "Pending" ? `<div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-amber-900">📅 Reschedule Requested → ${escapeHtml(b.rescheduleRequest.newDate)}</span><div class="flex gap-1.5"><button type="button" data-vapp-resched="${escapeHtml(b.id)}" class="v-approve-resched-btn px-2.5 py-1 rounded-lg bg-teal-600 text-white font-bold">Approve Reschedule</button><button type="button" data-vdec-resched="${escapeHtml(b.id)}" class="v-decline-resched-btn px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold">Decline</button></div></div>` : ""}
                ${b.status === "Confirmed & Paid"
                  ? `<div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] flex flex-wrap items-center justify-between gap-2"><span class="font-bold text-emerald-800">✓ Payment Confirmed (${escapeHtml(b.payMethod || "Paid")})</span>${b.slipDataUrl ? `<button type="button" data-vslip-bk="${escapeHtml(b.id)}" class="vview-slip-btn px-2 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold">View Slip</button>` : ""}</div>`
                  : (b.slipName || b.slipDataUrl)
@@ -2155,6 +2157,108 @@
           return;
         }
 
+        const releaseBookingInventory = (b) => {
+          const l = vendorListings.find(x => x.id === b.listingId) || vendorListings.find(x => x.title === b.service || x.title === b.title);
+          if (!l) return;
+          if (b.category === "Transport" && Array.isArray(b.seats) && b.seats.length) {
+            const tripKey = `${b.date || ""}|${b.tripRoute || "Malé → Kaashidhoo"}`;
+            const byTrip = Object.assign({}, l.bookedSeatsByTrip || {});
+            if (byTrip[tripKey]) byTrip[tripKey] = byTrip[tripKey].filter(s => !b.seats.includes(s));
+            if (b.isRoundTrip && b.returnDate && Array.isArray(b.returnSeats)) {
+              const retKey = `${b.returnDate}|${b.returnRoute || "Kaashidhoo → Malé"}`;
+              if (byTrip[retKey]) byTrip[retKey] = byTrip[retKey].filter(s => !b.returnSeats.includes(s));
+            }
+            l.bookedSeatsByTrip = byTrip;
+            l.bookedSeatsList = (l.bookedSeatsList || []).filter(s => !b.seats.includes(s));
+            if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedSeatsByTrip: byTrip, bookedSeatsList: l.bookedSeatsList }, { merge: true }).catch(() => {});
+          } else if (b.category === "Rentals" && Array.isArray(l.bookedDates)) {
+            const start = new Date((b.date || new Date().toISOString().slice(0, 10)) + "T00:00:00");
+            const days = Math.max(1, Number(b.qty) || 1);
+            const relDates = [];
+            for (let dIdx = 0; dIdx < days; dIdx++) relDates.push(new Date(start.getTime() + dIdx * 86400000).toISOString().slice(0, 10));
+            l.bookedDates = l.bookedDates.filter(d => !relDates.includes(d));
+            if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedDates: l.bookedDates }, { merge: true }).catch(() => {});
+          } else if (b.category === "Guesthouses" && Array.isArray(l.bookedRanges)) {
+            l.bookedRanges = l.bookedRanges.filter(r => r.bookingId !== b.id);
+            if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedRanges: l.bookedRanges }, { merge: true }).catch(() => {});
+          }
+          renderVendorListings();
+        };
+
+        const appCanBtn = e.target.closest(".v-approve-cancel-btn");
+        if (appCanBtn) {
+          const b = vendorBookings.find(x => x.id === appCanBtn.dataset.vappCancel);
+          if (b) {
+            releaseBookingInventory(b);
+            b.status = "Cancelled";
+            b.cancelRequest = Object.assign({}, b.cancelRequest || {}, { status: "Approved" });
+            b.messages.push({ from: "vendor", text: "Cancellation approved. Any locked seats/dates have been released." });
+            syncVendorBk(b); renderVendorBookings();
+            showToast("Booking " + b.id + " cancelled & inventory released.");
+          }
+          return;
+        }
+        const decCanBtn = e.target.closest(".v-decline-cancel-btn");
+        if (decCanBtn) {
+          const b = vendorBookings.find(x => x.id === decCanBtn.dataset.vdecCancel);
+          if (b) {
+            b.cancelRequest = Object.assign({}, b.cancelRequest || {}, { status: "Declined" });
+            b.messages.push({ from: "vendor", text: "Cancellation request declined. Please message us for details." });
+            syncVendorBk(b); renderVendorBookings();
+            showToast("Cancellation request declined.");
+          }
+          return;
+        }
+        const appResBtn = e.target.closest(".v-approve-resched-btn");
+        if (appResBtn) {
+          const b = vendorBookings.find(x => x.id === appResBtn.dataset.vappResched);
+          if (b && b.rescheduleRequest) {
+            const newD = b.rescheduleRequest.newDate;
+            const wasConfirmed = b.status === "Confirmed & Paid";
+            releaseBookingInventory(b);
+            b.date = newD;
+            if (b.category === "Guesthouses") b.checkIn = newD;
+            b.rescheduleRequest = Object.assign({}, b.rescheduleRequest, { status: "Approved" });
+            if (wasConfirmed) {
+              const l = vendorListings.find(x => x.id === b.listingId) || vendorListings.find(x => x.title === b.service || x.title === b.title);
+              if (l && b.category === "Transport" && Array.isArray(b.seats) && b.seats.length) {
+                const tripKey = `${b.date}|${b.tripRoute || "Malé → Kaashidhoo"}`;
+                const byTrip = Object.assign({}, l.bookedSeatsByTrip || {});
+                byTrip[tripKey] = Array.from(new Set([...(byTrip[tripKey] || []), ...b.seats]));
+                l.bookedSeatsByTrip = byTrip;
+                if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedSeatsByTrip: byTrip }, { merge: true }).catch(() => {});
+              } else if (l && b.category === "Rentals") {
+                const st = new Date(newD + "T00:00:00");
+                const days = Math.max(1, Number(b.qty) || 1);
+                const nd = [];
+                for (let i = 0; i < days; i++) nd.push(new Date(st.getTime() + i * 86400000).toISOString().slice(0, 10));
+                l.bookedDates = Array.from(new Set([...(l.bookedDates || []), ...nd]));
+                if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedDates: l.bookedDates }, { merge: true }).catch(() => {});
+              } else if (l && b.category === "Guesthouses") {
+                const ranges = Array.isArray(l.bookedRanges) ? [...l.bookedRanges] : [];
+                ranges.push({ bookingId: b.id, checkIn: newD, checkOut: b.checkOut || newD, rooms: Math.max(1, Number(b.qty) || 1) });
+                l.bookedRanges = ranges;
+                if (fbDb) fbDb.collection("listings").doc(l.id).set({ bookedRanges: ranges }, { merge: true }).catch(() => {});
+              }
+              renderVendorListings();
+            }
+            b.messages.push({ from: "vendor", text: "Reschedule approved! New date: " + newD + "." });
+            syncVendorBk(b); renderVendorBookings();
+            showToast("Rescheduled booking " + b.id + " to " + newD);
+          }
+          return;
+        }
+        const decResBtn = e.target.closest(".v-decline-resched-btn");
+        if (decResBtn) {
+          const b = vendorBookings.find(x => x.id === decResBtn.dataset.vdecResched);
+          if (b && b.rescheduleRequest) {
+            b.rescheduleRequest = Object.assign({}, b.rescheduleRequest, { status: "Declined" });
+            b.messages.push({ from: "vendor", text: "Reschedule request to " + b.rescheduleRequest.newDate + " was declined." });
+            syncVendorBk(b); renderVendorBookings();
+            showToast("Reschedule request declined.");
+          }
+          return;
+        }
         const payBtn = e.target.closest(".confirm-pay-btn");
         if (payBtn) {
           const b = vendorBookings.find(x => x.id === payBtn.dataset.confirmPay);
@@ -2162,7 +2266,23 @@
             b.status = "Confirmed & Paid";
             b.invoiceId = b.invoiceId || ("INV-" + b.id);
             const l = vendorListings.find(x => x.id === b.listingId) || vendorListings.find(x => x.title === b.service || x.title === b.title);
-            if (b.category === "Transport" && b.seats && b.seats.length) {
+            if (b.category === "Transport") {
+              if (!Array.isArray(b.seats) || !b.seats.length) {
+                const needQty = Math.max(1, Number(b.qty) || 1);
+                const cfg = (l && l.seatConfig) || { rows: 6, leftCols: 2, rightCols: 2 };
+                const letters = ["A", "B", "C", "D", "E", "F"];
+                const totalCols = cfg.leftCols + cfg.rightCols;
+                const tripKey = `${b.date || ""}|${b.tripRoute || "Malé → Kaashidhoo"}`;
+                const booked = (l && l.bookedSeatsByTrip && l.bookedSeatsByTrip[tripKey]) || (l && l.bookedSeatsList) || [];
+                const open = [];
+                for (let r = 1; r <= cfg.rows; r++) {
+                  for (let c = 0; c < totalCols; c++) {
+                    const code = r + letters[c];
+                    if (!booked.includes(code)) open.push(code);
+                  }
+                }
+                b.seats = open.slice(0, needQty);
+              }
               if (l) {
                 const tripKey = `${b.date || ""}|${b.tripRoute || "Malé → Kaashidhoo"}`;
                 const byTrip = Object.assign({}, l.bookedSeatsByTrip || {});

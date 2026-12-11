@@ -1445,10 +1445,40 @@
               </div>
             </div>` : "";
 
+          const reviewSection = isDone ? (b.review ? `
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs space-y-1">
+              <div class="font-bold text-amber-900">★ Your Verified Review: ${b.review.rating}/5</div>
+              ${b.review.text ? `<div class="text-slate-700">"${escapeHtml(b.review.text)}"</div>` : ""}
+            </div>` : `
+            <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2 text-xs">
+              <div class="font-bold text-amber-950">Rate Your Experience</div>
+              <div class="flex items-center gap-1" data-rev-stars="${escapeHtml(b.id)}">
+                ${[1,2,3,4,5].map(st => `<button type="button" data-star-bk="${escapeHtml(b.id)}" data-star-val="${st}" class="rev-star-btn px-2 py-1 rounded-lg border border-amber-300 bg-white text-amber-500 font-bold hover:bg-amber-100">★ ${st}</button>`).join("")}
+              </div>
+              <div class="flex gap-2">
+                <input type="text" data-rev-text="${escapeHtml(b.id)}" placeholder="Share a quick review..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-white text-xs" />
+                <button type="button" data-submit-rev="${escapeHtml(b.id)}" class="submit-review-btn px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Submit</button>
+              </div>
+            </div>`) : "";
+
+          const manageSection = (b.status !== "Cancelled") ? `
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+              <div class="font-bold text-slate-800">Need to Cancel or Reschedule?</div>
+              ${b.cancelRequest ? `<div class="text-[11px] font-bold ${b.cancelRequest.status === "Approved" ? "text-emerald-700" : b.cancelRequest.status === "Declined" ? "text-rose-700" : "text-amber-700"}">Cancel Request: ${escapeHtml(b.cancelRequest.status)}</div>` : ""}
+              ${b.rescheduleRequest ? `<div class="text-[11px] font-bold ${b.rescheduleRequest.status === "Approved" ? "text-emerald-700" : b.rescheduleRequest.status === "Declined" ? "text-rose-700" : "text-amber-700"}">Reschedule to ${escapeHtml(b.rescheduleRequest.newDate)}: ${escapeHtml(b.rescheduleRequest.status)}</div>` : ""}
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="date" data-resched-date="${escapeHtml(b.id)}" value="${escapeHtml(b.date || "2026-12-15")}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-[11px]" />
+                <button type="button" data-req-resched="${escapeHtml(b.id)}" class="req-resched-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold">Request Reschedule</button>
+                <button type="button" data-req-cancel="${escapeHtml(b.id)}" class="req-cancel-btn px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-[11px] font-bold">Request Cancel</button>
+              </div>
+            </div>` : `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800">✕ This booking was cancelled and any locked seats/dates were released.</div>`;
+
           bodyHtml = `
             <div class="mt-3 space-y-3">
               ${finalPasses}
+              ${reviewSection}
               ${billSection}
+              ${manageSection}
               <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <span class="text-xs font-bold text-slate-800">💬 Chat with ${escapeHtml(b.vendor)}</span>
@@ -1784,6 +1814,20 @@
         `;
       }
 
+      const revList = Array.isArray(item.reviews) ? item.reviews : [];
+      body.insertAdjacentHTML("beforeend", `
+        <div class="pt-3 border-t border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-bold text-slate-800">★ Verified Guest Reviews (${revList.length})</div>
+            <span class="text-xs font-extrabold text-amber-600">★ ${escapeHtml(String(item.rating || "5.0"))} / 5.0</span>
+          </div>
+          ${revList.length ? `<div class="space-y-2 max-h-40 overflow-y-auto">${revList.slice().reverse().map(rv => `
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <div class="flex items-center justify-between font-bold text-slate-800"><span>${escapeHtml(rv.author || "Guest")}</span><span class="text-amber-600">★ ${rv.rating}/5</span></div>
+              ${rv.text ? `<p class="text-slate-600 mt-0.5">${escapeHtml(rv.text)}</p>` : ""}
+            </div>`).join("")}</div>` : `<div class="text-[11px] text-slate-400">No verified guest reviews yet. Confirmed guests can rate after their trip.</div>`}
+        </div>
+      `);
       document.getElementById("detailsModal").classList.remove("hidden");
       if (window.lucide) lucide.createIcons();
     }
@@ -2650,7 +2694,10 @@
           nights: item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1,
           qty: qtyVal,
           amountMvr: (item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1) * qtyVal * (item.priceMvr || 0) * legMult,
-          seats: item.category === "Transport" ? ((window._pendingBookingSeats && window._pendingBookingSeats.length) ? window._pendingBookingSeats : pickRandomOpenSeats(item, qtyVal, [])) : [],
+          seats: item.category === "Transport" ? (() => {
+            const base = Array.isArray(window._pendingBookingSeats) ? window._pendingBookingSeats.slice(0, qtyVal) : [];
+            return base.length < qtyVal ? [...base, ...pickRandomOpenSeats(item, qtyVal, base)] : base;
+          })() : [],
           tripRoute: item.category === "Transport" ? (window._pendingBookingTrip?.route || "Malé → Kaashidhoo") : "",
           tripTime: item.category === "Transport" ? (window._pendingBookingTrip?.dep || item.schedule?.[0]?.depToIsland || item.schedule?.[0]?.dep || "07:00") : "",
           isRoundTrip: isRt,
@@ -2731,7 +2778,23 @@
         const items = (b.bill && b.bill.items) ? b.bill.items : [{ label: b.title, priceMvr: b.amountMvr || b.unitPriceMvr || 0 }];
         const total = (b.bill && b.bill.totalMvr) ? b.bill.totalMvr : (b.amountMvr || b.unitPriceMvr || 0);
         if (docType === "ticket") {
-          const seatListStr = (b.seats && b.seats.length) ? b.seats.join(", ") : `${b.qty || 1} Seat(s)`;
+          let assignedSeats = Array.isArray(b.seats) ? [...b.seats] : [];
+          const needQty = Math.max(1, Number(b.qty) || 1);
+          if (assignedSeats.length < needQty) {
+            const lObj = LISTINGS.find(l => l.id === b.listingId) || LISTINGS.find(l => l.title === b.title) || { seatConfig: { rows: 6, leftCols: 2, rightCols: 2 }, bookedSeatsList: [] };
+            const extra = pickRandomOpenSeats(lObj, needQty, assignedSeats);
+            assignedSeats = [...assignedSeats, ...extra];
+            if (!assignedSeats.length) {
+              const letters = ["A", "B", "C", "D"];
+              for (let r = 1; assignedSeats.length < needQty && r <= 12; r++) {
+                for (let c = 0; assignedSeats.length < needQty && c < 4; c++) assignedSeats.push(r + letters[c]);
+              }
+            }
+            b.seats = assignedSeats;
+            saveState();
+            if (fbDb) fbDb.collection("bookings").doc(b.id).set({ seats: assignedSeats }, { merge: true }).catch(() => {});
+          }
+          const seatListStr = assignedSeats.join(", ");
           const tripTimeStr = b.tripTime || "07:00";
           const tripRouteStr = b.tripRoute || "Malé → Kaashidhoo";
           const qrData = encodeURIComponent(`EK|${b.id}|${b.date || ""}|${tripTimeStr}|${seatListStr}|PAID`);
@@ -2868,6 +2931,67 @@
         const extBtn = e.target.closest(".extend-bk-btn");
         if (extBtn) {
           openExtendModal(extBtn.dataset.extendBk);
+          return;
+        }
+        const starBtn = e.target.closest(".rev-star-btn");
+        if (starBtn) {
+          const bkId = starBtn.dataset.starBk;
+          const val = Number(starBtn.dataset.starVal) || 5;
+          window._pendingRevRatings = window._pendingRevRatings || {};
+          window._pendingRevRatings[bkId] = val;
+          document.querySelectorAll(`[data-star-bk="${bkId}"]`).forEach(b => {
+            const on = Number(b.dataset.starVal) <= val;
+            b.className = on
+              ? "rev-star-btn px-2 py-1 rounded-lg border border-amber-500 bg-amber-500 text-white font-bold"
+              : "rev-star-btn px-2 py-1 rounded-lg border border-amber-300 bg-white text-amber-500 font-bold hover:bg-amber-100";
+          });
+          return;
+        }
+        const subRevBtn = e.target.closest(".submit-review-btn");
+        if (subRevBtn) {
+          const bkId = subRevBtn.dataset.submitRev;
+          const b = bookings.find(x => x.id === bkId);
+          if (!b) return;
+          const rating = (window._pendingRevRatings && window._pendingRevRatings[bkId]) || 5;
+          const txt = (document.querySelector(`[data-rev-text="${bkId}"]`)?.value || "").trim();
+          const revObj = { rating, text: txt, author: userAccount.name || "Verified Guest", date: new Date().toISOString().slice(0, 10) };
+          b.review = revObj;
+          const l = LISTINGS.find(x => x.id === b.listingId) || LISTINGS.find(x => x.title === b.title);
+          if (l) {
+            l.reviews = Array.isArray(l.reviews) ? [...l.reviews, revObj] : [revObj];
+            const avg = l.reviews.reduce((s, r) => s + (Number(r.rating) || 5), 0) / l.reviews.length;
+            l.rating = avg.toFixed(1);
+            if (fbDb) fbDb.collection("listings").doc(l.id).set({ reviews: l.reviews, rating: l.rating }, { merge: true }).catch(() => {});
+            renderListings();
+          }
+          if (fbDb) fbDb.collection("bookings").doc(b.id).set({ review: revObj }, { merge: true }).catch(() => {});
+          saveState(); renderMyBookings();
+          showToast("Thank you! Your " + rating + "★ review is published.");
+          return;
+        }
+        const reschedBtn = e.target.closest(".req-resched-btn");
+        if (reschedBtn) {
+          const bkId = reschedBtn.dataset.reqResched;
+          const b = bookings.find(x => x.id === bkId);
+          const newD = document.querySelector(`[data-resched-date="${bkId}"]`)?.value;
+          if (!b || !newD) return;
+          b.rescheduleRequest = { status: "Pending", newDate: newD };
+          b.messages.push({ from: "customer", text: "Requested to reschedule booking to " + newD + "." });
+          if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
+          saveState(); renderMyBookings();
+          showToast("Reschedule request sent to " + b.vendor + ".");
+          return;
+        }
+        const reqCanBtn = e.target.closest(".req-cancel-btn");
+        if (reqCanBtn) {
+          const bkId = reqCanBtn.dataset.reqCancel;
+          const b = bookings.find(x => x.id === bkId);
+          if (!b) return;
+          b.cancelRequest = { status: "Pending", requestedAt: new Date().toISOString().slice(0, 10) };
+          b.messages.push({ from: "customer", text: "Requested booking cancellation & inventory release." });
+          if (fbDb) fbDb.collection("bookings").doc(b.id).set(b, { merge: true }).catch(() => {});
+          saveState(); renderMyBookings();
+          showToast("Cancellation request sent to " + b.vendor + ".");
           return;
         }
         const cancelBtn = e.target.closest(".cancel-bk-btn");
