@@ -676,6 +676,7 @@
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
+      <div id="myBookingsFilterBar" class="px-5 py-2.5 border-b border-slate-100 bg-slate-50/80 flex items-center gap-1.5 overflow-x-auto shrink-0"></div>
       <div id="myBookingsList" class="p-5 overflow-y-auto space-y-4"></div>
     </div>
   </div>
@@ -1353,7 +1354,13 @@
 
     // My Bookings & Live Chat
     let activeCustomerBookingId = null;
+    let activeCustBkFilter = "pending";
     const customerBkSubTab = {};
+    function getCustBkBucket(b) {
+      if (b.status === "Cancelled" || b.status === "Rejected") return "cancelled";
+      if (b.status === "Confirmed & Paid" || b.status === "Cash Confirmed" || b.status === "Stage 2 Confirmed") return "ongoing";
+      return "pending";
+    }
     let seenCustomerMsgs = {};
     const vendorContactCache = {};
     try { seenCustomerMsgs = JSON.parse(localStorage.getItem("ek_cust_seen_msgs") || "{}"); } catch (e) {}
@@ -1363,13 +1370,43 @@
     }
     function renderMyBookings() {
       const list = document.getElementById("myBookingsList");
-      const myList = userAccount.signedIn
+      const myList = (userAccount.signedIn
         ? bookings.filter(b => !b.customerUid || b.customerUid === userAccount.uid || (userAccount.phone && b.customerPhone === userAccount.phone))
-        : [];
+        : []).slice().sort((a, b) => {
+          if (window._justBookedId) {
+            if (a.id === window._justBookedId) return -1;
+            if (b.id === window._justBookedId) return 1;
+          }
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        });
+      const counts = {
+        pending: myList.filter(b => getCustBkBucket(b) === "pending").length,
+        ongoing: myList.filter(b => getCustBkBucket(b) === "ongoing").length,
+        cancelled: myList.filter(b => getCustBkBucket(b) === "cancelled").length,
+        all: myList.length
+      };
+      if (activeCustBkFilter === "pending" && counts.pending === 0 && counts.ongoing > 0 && !window._justBookedId) {
+        activeCustBkFilter = "ongoing";
+      }
+      const fBar = document.getElementById("myBookingsFilterBar");
+      if (fBar) {
+        const tabs = [
+          { id: "pending", label: "⏳ Pending", count: counts.pending, activeCls: "bg-amber-500 text-white" },
+          { id: "ongoing", label: "✅ Ongoing", count: counts.ongoing, activeCls: "bg-emerald-600 text-white" },
+          { id: "cancelled", label: "✕ Cancelled", count: counts.cancelled, activeCls: "bg-rose-600 text-white" },
+          { id: "all", label: "All", count: counts.all, activeCls: "bg-slate-900 text-white" }
+        ];
+        fBar.innerHTML = tabs.map(t => `
+          <button type="button" data-cbk-filter="${t.id}" class="cbk-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition ${activeCustBkFilter === t.id ? t.activeCls + " shadow-sm" : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100"}">
+            ${t.label} <span class="ml-1 opacity-80">(${t.count})</span>
+          </button>
+        `).join("");
+      }
       if (myList.length === 0) {
         list.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">No bookings yet. Browse listings and tap Book Now.</div>`;
         return;
       }
+      const visibleList = activeCustBkFilter === "all" ? myList : myList.filter(b => getCustBkBucket(b) === activeCustBkFilter);
 
       const justMadeBanner = (window._justBookedId && myList.some(b => b.id === window._justBookedId))
         ? `<div class="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-emerald-950 text-xs flex items-center justify-between gap-2 shadow-sm">
@@ -1380,7 +1417,7 @@
              <button type="button" onclick="window._justBookedId=null;this.parentElement.remove();" class="px-2 py-1 rounded-lg bg-white border border-emerald-200 text-[10px] font-bold text-emerald-800">Dismiss</button>
            </div>`
         : "";
-      list.innerHTML = justMadeBanner + myList.map(b => {
+      list.innerHTML = justMadeBanner + (visibleList.length ? visibleList.map(b => {
         const isClosed = b.status === "Rejected" || b.status === "Cancelled";
         const isPaid = b.status === "Confirmed & Paid";
         const isCashConfirmed = b.status === "Cash Confirmed";
@@ -1592,14 +1629,14 @@
                 ${!isExpanded && lastMsg ? `<div class="mt-1 text-[11px] text-slate-600 truncate">💬 ${escapeHtml(lastMsg)}</div>` : ""}
               </div>
               <div class="flex flex-col items-end gap-1.5 shrink-0">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeColor}">${escapeHtml(b.status)}</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badgeColor}">${escapeHtml(b.status === "Stage 2 Confirmed" ? "Confirmed & Paid" : b.status)}</span>
                 ${(!isExpanded && (b.messages || []).length > (seenCustomerMsgs[b.id] || 0)) ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold animate-pulse">New</span>` : ""}
                 <span class="text-[11px] font-bold text-teal-700">${isExpanded ? "▲ Close" : `💬 ${(b.messages || []).length} • Open ▼`}</span>
               </div>
             </button>
             ${isExpanded ? `<div class="p-4 pt-3">${stepBar}${bodyHtml}</div>` : ""}
           </div>`;
-      }).join("");
+      }).join("") : `<div class="text-center py-8 text-xs text-slate-500 bg-slate-50 rounded-2xl border border-slate-200">No ${escapeHtml(activeCustBkFilter)} bookings right now.</div>`);
     }
 
     let activeDetailsListing = null;
@@ -2966,6 +3003,7 @@
           slipDataUrl: "",
           customerPaymentConfirmed: false,
           signed: false,
+          createdAt: Date.now(),
           messages: []
         };
         const bkSlipFile = document.getElementById("bkSlipInput")?.files?.[0];
@@ -3018,6 +3056,7 @@
           }).catch(() => {});
         }
         window._justBookedId = newBk.id;
+        activeCustBkFilter = "pending";
         updateAuthUI();
         document.getElementById("bookingModal").classList.add("hidden");
         document.getElementById("detailsModal")?.classList.add("hidden");
@@ -3183,6 +3222,12 @@
       }
       document.getElementById("cdmCloseBtn").addEventListener("click", () => document.getElementById("custDocModal").classList.add("hidden"));
 
+      document.getElementById("myBookingsFilterBar")?.addEventListener("click", e => {
+        const btn = e.target.closest(".cbk-filter-btn");
+        if (!btn) return;
+        activeCustBkFilter = btn.dataset.cbkFilter;
+        renderMyBookings();
+      });
       document.getElementById("closeMyBookingsBtn").addEventListener("click", () => {
         document.getElementById("myBookingsModal").classList.add("hidden");
       });

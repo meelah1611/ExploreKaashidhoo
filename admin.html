@@ -215,7 +215,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">Platform Bookings, Chats &amp; Slips</h2>
-          <p class="text-xs text-slate-500">Monitor Stage 1 approvals, BML/MIB transfer slips, and Stage 2 dual digital signatures.</p>
+          <p class="text-xs text-slate-500">Monitor vendor approvals, BML/MIB transfer slips, Pay Cash confirmations, and agent check-ins.</p>
         </div>
         <select id="adminBkFilter" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold">
           <option value="All">All Statuses</option>
@@ -779,7 +779,7 @@
             ${b.lastMsg ? `<div class="text-[11px] text-slate-500 italic">Latest: "${escapeHtml(b.lastMsg)}"</div>` : ""}
           </div>
           <div class="flex flex-col items-end gap-1.5 shrink-0">
-            <span class="px-3 py-1 rounded-full text-xs font-bold ${(b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed") ? "bg-emerald-100 text-emerald-800" : b.status === "Rejected" || b.status === "Cancelled" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(b.status)}</span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold ${(b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed") ? "bg-emerald-100 text-emerald-800" : b.status === "Rejected" || b.status === "Cancelled" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}">${escapeHtml(b.status === "Stage 2 Confirmed" ? "Confirmed & Paid" : b.status)}</span>
             ${(b.category === "Guesthouses" && b.checkedOutAt)
               ? `<span class="px-2.5 py-0.5 rounded-full bg-slate-800 text-white text-[10px] font-bold">🏁 Checked Out</span>`
               : b.checkedInAt

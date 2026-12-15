@@ -1512,7 +1512,7 @@
                 ${!isVExpanded && lastVMsg ? `<div class="mt-1 text-[11px] text-slate-600 truncate">💬 ${escapeHtml(lastVMsg)}</div>` : ""}
               </div>
               <div class="flex flex-col items-end gap-1.5 shrink-0">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(b.status)}</span>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(b.status === "Stage 2 Confirmed" ? "Confirmed & Paid" : b.status)}</span>
                 ${(b.category === "Guesthouses" && b.checkedOutAt)
                   ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-white text-[10px] font-bold">🏁 Out ${escapeHtml(b.checkedOutAt)}</span>`
                   : b.checkedInAt
@@ -1542,9 +1542,9 @@
                 ` : ""}
               </div>
               <div class="flex items-center gap-1.5">
-                ${b.status !== "Confirmed & Paid" && b.status !== "Confirmed & Paid" && b.status !== "Stage 2 Confirmed" && !isClosed ? `<span class="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Expires in ${Math.floor((b.expiresMins || 120)/60)}h ${(b.expiresMins || 120)%60}m</span>` : ""}
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${b.status}</span>
-                ${b.status !== "Stage 2 Confirmed" ? `<button type="button" data-release-id="${escapeHtml(b.id)}" class="release-slot-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold">Cancel / Release</button>` : ""}
+                ${b.status !== "Confirmed & Paid" && b.status !== "Cash Confirmed" && b.status !== "Stage 2 Confirmed" && !isClosed ? `<span class="px-2 py-1 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">Expires in ${Math.floor((b.expiresMins || 120)/60)}h ${(b.expiresMins || 120)%60}m</span>` : ""}
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(b.status === "Stage 2 Confirmed" ? "Confirmed & Paid" : b.status)}</span>
+                ${b.status !== "Confirmed & Paid" && b.status !== "Stage 2 Confirmed" ? `<button type="button" data-release-id="${escapeHtml(b.id)}" class="release-slot-btn px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-bold">Cancel / Release</button>` : ""}
               </div>
             </div>
             ${actionBody}
