@@ -946,12 +946,16 @@
           item.category === "Rentals" ? `${item.bookedDates.length} booked dates • Tour video` :
           `${item.services.length} services included`;
 
+        const themeCardCls = item.cardTheme === "dark" ? "bg-slate-900 text-white border-slate-700 hover:border-teal-400" : item.cardTheme === "ocean" ? "bg-sky-50/40 text-slate-900 border-sky-300/90 hover:border-sky-500" : item.cardTheme === "amber" ? "bg-amber-50/40 text-slate-900 border-amber-300/90 hover:border-amber-500" : "bg-white text-slate-900 border-slate-200/90 hover:border-teal-400/70";
         return `
-        <article style="animation-delay: ${idx * 75}ms" class="listing-card card-animate group bg-white rounded-2xl border border-slate-200/90 overflow-hidden hover:-translate-y-1 hover:border-teal-400/70 hover:shadow-xl hover:shadow-teal-900/5 transition-all duration-300 flex flex-col">
+        <article style="animation-delay: ${idx * 75}ms" class="listing-card card-animate group ${themeCardCls} rounded-2xl border overflow-hidden hover:-translate-y-1 hover:shadow-xl hover:shadow-teal-900/5 transition-all duration-300 flex flex-col">
           <div class="relative h-52 bg-slate-100 overflow-hidden card-media-stage" data-media-id="${item.id}">
             <img src="${item.img}" alt="${item.title}" class="card-zoom-img card-zoom-out group-hover:scale-110" />
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/35 via-transparent to-transparent pointer-events-none z-10"></div>
-            <span class="absolute top-3 left-3 px-2.5 py-0.5 rounded-full bg-white/95 text-slate-800 text-[11px] font-semibold backdrop-blur-sm shadow-sm">${item.category}</span>
+            <div class="absolute top-3 left-3 flex flex-wrap gap-1 z-20">
+              <span class="px-2.5 py-0.5 rounded-full bg-white/95 text-slate-800 text-[11px] font-semibold backdrop-blur-sm shadow-sm">${item.category}</span>
+              ${item.cardBadge ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold shadow-sm">${escapeHtml(item.cardBadge)}</span>` : ""}
+            </div>
             <div class="absolute top-3 right-3 z-20 flex items-center gap-1.5">
               <button type="button" data-fav-id="${item.id}" title="Save to Favorites" class="hud-btn fav-btn w-8 h-8 rounded-full bg-white/95 hover:bg-rose-50 ${favorites.includes(item.id) ? "text-rose-500" : "text-slate-400"} flex items-center justify-center shadow-sm text-sm font-bold">
                 ${favorites.includes(item.id) ? "♥" : "♡"}
@@ -1650,6 +1654,11 @@
               <div class="text-[11px] font-semibold text-amber-700">Booked Rooms</div>
             </div>
           </div>
+          <div class="flex flex-wrap gap-1.5 text-[11px]">
+            <span class="px-2.5 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-900 font-bold">🛏️ ${escapeHtml(item.ghRoomType || "Standard Double")}</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">🍽️ ${escapeHtml(item.ghMealPlan || "Breakfast Included")}</span>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-semibold">🕒 Check-In ${escapeHtml(item.ghCheckInTime || "14:00")} • Check-Out ${escapeHtml(item.ghCheckOutTime || "12:00")}</span>
+          </div>
           <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
             <div class="text-xs font-bold text-teal-950">Calculate Stay &amp; Payment</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1666,6 +1675,12 @@
                 <input id="ghDetRooms" type="number" min="1" max="${item.availableRooms || 5}" value="1" class="w-full px-2.5 py-1.5 rounded-lg border border-teal-200 text-xs bg-white" />
               </div>
             </div>
+            ${Number(item.ghExtraGuestMvr) > 0 ? `
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                <span class="font-semibold text-slate-700">Extra Guests (+${formatPrice(item.ghExtraGuestMvr)} / guest / night)</span>
+                <input id="ghDetExtraGuests" type="number" min="0" max="6" value="0" class="w-20 px-2 py-1 rounded-lg border border-teal-200 bg-white text-xs font-bold" />
+              </div>
+            ` : ""}
             <div class="flex items-center justify-between pt-1 text-xs font-bold text-teal-900">
               <span id="ghDetNightsSummary">2 Night(s) × 1 Room(s)</span>
               <span id="ghDetTotalPrice" class="text-sm font-extrabold text-teal-700">${formatPrice((item.priceMvr || 1150) * 2)}</span>
@@ -1813,11 +1828,38 @@
           </div>
           <div class="p-3.5 rounded-xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-bold text-teal-950">Pickup: ${item.pickupLocation}</div>
-              <div class="text-[11px] text-teal-700">${item.deliveryNote}</div>
+              <div class="text-xs font-bold text-teal-950">Pickup: ${escapeHtml(item.pickupLocation || "Kaashidhoo")}</div>
+              <div class="text-[11px] text-teal-700">${escapeHtml(item.deliveryNote || "")}</div>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-white text-teal-800 text-[11px] font-bold border border-teal-200 shrink-0">Pickup or Delivery</span>
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+              ${Number(item.rentDepositMvr) > 0 ? `<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-bold border border-amber-200">🛡️ Refundable Deposit: ${formatPrice(item.rentDepositMvr)}</span>` : ""}
+              <span class="px-2.5 py-1 rounded-full bg-white text-teal-800 text-[11px] font-bold border border-teal-200">Pickup or Delivery</span>
+            </div>
           </div>
+          ${(() => {
+            const rAddOns = Array.isArray(item.rentAddOns) && item.rentAddOns.length ? item.rentAddOns : [{ name: "Extra Helmet", priceMvr: 25 }, { name: "Child Seat", priceMvr: 50 }];
+            const hasHourly = Number(item.rentHourlyMvr) > 0;
+            return `
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="text-xs font-bold text-slate-900">Rental Rate &amp; Gear Add-Ons</div>
+                ${hasHourly ? `
+                  <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <span class="font-semibold text-slate-700">Rate Type:</span>
+                    <select id="rnDetRateMode" class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold">
+                      <option value="day">Full Day (${formatPrice(item.priceMvr)} / day)</option>
+                      <option value="hour">Hourly (${formatPrice(item.rentHourlyMvr)} / hour)</option>
+                    </select>
+                  </div>
+                ` : ""}
+                <div class="flex flex-wrap gap-1.5">
+                  ${rAddOns.map(ao => `<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold cursor-pointer"><input type="checkbox" class="rn-addon-chk rounded text-teal-600" data-addon-name="${escapeHtml(ao.name)}" data-addon-price="${Number(ao.priceMvr) || 0}" /> ${escapeHtml(ao.name)} (+${formatPrice(ao.priceMvr)})</label>`).join("")}
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-slate-200 text-xs font-bold text-slate-900">
+                  <span>Estimated Rental Total</span>
+                  <span id="rnDetTotalEst" class="text-sm font-extrabold text-teal-700">${formatPrice(item.priceMvr)}</span>
+                </div>
+              </div>`;
+          })()}
           <div>
             <div class="text-xs font-bold text-slate-800 mb-1.5">Already Booked Dates (Unavailable)</div>
             <div class="flex flex-wrap gap-2">
@@ -2829,7 +2871,32 @@
             return;
           }
         }
-        if (item.category === "Excursions") {
+        if (item.category === "Guesthouses") {
+        window._pendingGuesthouse = { extraGuests: 0, extraGuestMvr: Number(item.ghExtraGuestMvr) || 0, mealPlan: item.ghMealPlan || "Breakfast Included", checkInTime: item.ghCheckInTime || "14:00", checkOutTime: item.ghCheckOutTime || "12:00" };
+        const exGEl = document.getElementById("ghDetExtraGuests");
+        if (exGEl) {
+          exGEl.addEventListener("input", () => {
+            window._pendingGuesthouse.extraGuests = Math.max(0, Number(exGEl.value) || 0);
+          });
+        }
+      }
+      if (item.category === "Rentals") {
+        window._pendingRental = { mode: "day", hourlyMvr: Number(item.rentHourlyMvr) || 0, addOns: [], addExtraMvr: 0, depositMvr: Number(item.rentDepositMvr) || 0 };
+        const updateRnEst = () => {
+          const modeEl = document.getElementById("rnDetRateMode");
+          const mode = modeEl ? modeEl.value : "day";
+          const base = mode === "hour" && window._pendingRental.hourlyMvr > 0 ? window._pendingRental.hourlyMvr : (item.priceMvr || 0);
+          const chks = Array.from(document.querySelectorAll(".rn-addon-chk:checked"));
+          const addOns = chks.map(c => ({ name: c.dataset.addonName, priceMvr: Number(c.dataset.addonPrice) || 0 }));
+          const addExtraMvr = addOns.reduce((s, a) => s + a.priceMvr, 0);
+          window._pendingRental = { ...window._pendingRental, mode, addOns, addExtraMvr };
+          const totEl = document.getElementById("rnDetTotalEst");
+          if (totEl) totEl.textContent = formatPrice(base + addExtraMvr);
+        };
+        document.getElementById("rnDetRateMode")?.addEventListener("change", updateRnEst);
+        document.querySelectorAll(".rn-addon-chk").forEach(c => c.addEventListener("change", updateRnEst));
+      }
+      if (item.category === "Excursions") {
           const exSlot = window._pendingExcursion?.slot || (item.exSlots?.[0]) || "Morning 08:30";
           const maxG = Number(item.exMaxGuests) || 10;
           const booked = Number(item.bookedGuestsBySlot?.[`${bkDateVal}|${exSlot}`]) || 0;
@@ -2856,7 +2923,19 @@
           checkOut: item.category === "Guesthouses" ? document.getElementById("bkCheckOut").value : "",
           nights: item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1,
           qty: qtyVal,
-          amountMvr: (item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1) * qtyVal * (item.priceMvr || 0) * legMult + (item.category === "Excursions" ? (window._pendingExcursion?.addExtraMvr || 0) : 0),
+          amountMvr: (() => {
+            const nightsCnt = item.category === "Guesthouses" ? calcNightsBetween(document.getElementById("bkCheckIn").value, document.getElementById("bkCheckOut").value) : 1;
+            const unitRate = (item.category === "Rentals" && window._pendingRental?.mode === "hour" && item.rentHourlyMvr > 0) ? item.rentHourlyMvr : (item.priceMvr || 0);
+            const ghExtra = item.category === "Guesthouses" ? ((window._pendingGuesthouse?.extraGuests || 0) * (Number(item.ghExtraGuestMvr) || 0) * nightsCnt) : 0;
+            const exExtra = item.category === "Excursions" ? (window._pendingExcursion?.addExtraMvr || 0) : 0;
+            const rnExtra = item.category === "Rentals" ? (window._pendingRental?.addExtraMvr || 0) : 0;
+            return nightsCnt * qtyVal * unitRate * legMult + ghExtra + exExtra + rnExtra;
+          })(),
+          ghMealPlan: item.category === "Guesthouses" ? (item.ghMealPlan || "Breakfast Included") : "",
+          ghExtraGuests: item.category === "Guesthouses" ? (window._pendingGuesthouse?.extraGuests || 0) : 0,
+          rentMode: item.category === "Rentals" ? (window._pendingRental?.mode || "day") : "",
+          rentAddOns: item.category === "Rentals" ? (window._pendingRental?.addOns || []) : [],
+          rentDepositMvr: item.category === "Rentals" ? (Number(item.rentDepositMvr) || 0) : 0,
           exSlot: item.category === "Excursions" ? (window._pendingExcursion?.slot || item.exSlots?.[0] || "Morning 08:30") : "",
           exMeetingPoint: item.category === "Excursions" ? (window._pendingExcursion?.meetingPoint || item.exMeetingPoint || "Kaashidhoo Harbour Jetty") : "",
           exAddOns: item.category === "Excursions" ? (window._pendingExcursion?.addOns || []) : [],
@@ -2999,10 +3078,18 @@
                   <span>Seats: <strong>${escapeHtml((b.returnSeats && b.returnSeats.length ? b.returnSeats : b.seats || []).join(", "))}</strong></span>
                 </div>
               </div>` : ""}
+              <div class="px-2.5 py-1.5 rounded-lg bg-black/20 text-[11px] font-bold flex items-center justify-between">
+                <span>Check-In Status:</span>
+                <span>${b.checkedInAt ? "✅ Approved (" + escapeHtml(b.checkedInAt) + ")" : b.checkInStatus === "Pending Vendor" ? "⏳ Pending Vendor Approval" : b.checkInStatus === "Declined" ? "✕ Declined" : "⏳ Ready at Harbour"}</span>
+              </div>
               <div class="pt-1 flex items-center justify-between text-xs font-bold border-t border-white/20">
                 <span>${isUnpaidCash ? "Due on Arrival" : "Total Paid"}: ${formatPrice(total)}</span>
                 <span>Vendor: ${escapeHtml(b.vendor || "")}</span>
               </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <a href="https://wa.me/?text=${encodeURIComponent("Explore Kaashidhoo Pass " + b.id + " (" + (b.title || "") + " on " + (b.date || "") + ") — Verify: https://meelah1611.github.io/ExploreKaashidhoo/verify.html?id=" + encodeURIComponent(b.id))}" target="_blank" rel="noopener" class="flex-1 text-center py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">📤 Share Pass (WhatsApp)</a>
+              <button type="button" onclick="window.print()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">🖨️ Save / Print</button>
             </div>`;
         } else if (docType === "room") {
           document.getElementById("cdmTitle").textContent = "Room Booking Bill";
@@ -3058,10 +3145,18 @@
               <div class="grid grid-cols-2 gap-2 bg-white/10 rounded-xl p-2.5 text-xs">
                 ${gridRows}
               </div>
+              <div class="px-2.5 py-1.5 rounded-lg bg-black/20 text-[11px] font-bold flex items-center justify-between">
+                <span>${isGh ? "Stay Status:" : "Check-In Status:"}</span>
+                <span>${isGh && b.checkedOutAt ? "🏁 Checked Out (" + escapeHtml(b.checkedOutAt) + ")" : b.checkedInAt ? "✅ Check-In Approved (" + escapeHtml(b.checkedInAt) + ")" : b.checkInStatus === "Pending Vendor" ? "⏳ Pending Vendor Approval" : b.checkInStatus === "Declined" ? "✕ Declined" : "⏳ Ready for Check-In"}</span>
+              </div>
               <div class="pt-1 flex items-center justify-between text-xs font-bold border-t border-white/20">
                 <span>${isUnpaidCash ? "Due on Arrival" : "Total Paid"}: ${formatPrice(total)}</span>
                 <span>Vendor: ${escapeHtml(b.vendor || "")}</span>
               </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <a href="https://wa.me/?text=${encodeURIComponent("Explore Kaashidhoo Pass " + b.id + " (" + (b.title || "") + " on " + (b.date || b.checkIn || "") + ") — Verify: https://meelah1611.github.io/ExploreKaashidhoo/verify.html?id=" + encodeURIComponent(b.id))}" target="_blank" rel="noopener" class="flex-1 text-center py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">📤 Share Pass (WhatsApp)</a>
+              <button type="button" onclick="window.print()" class="py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">🖨️ Save / Print</button>
             </div>
             <div class="space-y-1 pt-1">
               ${items.map(i => `<div class="flex justify-between border-b border-slate-100 pb-1"><span>${escapeHtml(i.label)}</span><strong>${formatPrice(i.priceMvr)}</strong></div>`).join("")}

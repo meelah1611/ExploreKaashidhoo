@@ -244,6 +244,27 @@
         </div>
       </div>
 
+      <div id="vendorTodayManifestBox" class="rounded-2xl bg-white border border-slate-200/90 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">📅 Today's Arrivals &amp; Passenger Manifest</h3>
+            <p class="text-[11px] text-slate-500">Confirmed trips, guesthouse check-ins/outs, and cash to collect for the selected day.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="vManifestDate" type="date" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50" />
+            <select id="vManifestCat" class="px-2.5 py-1.5 rounded-xl border border-slate-200 text-xs font-semibold bg-slate-50">
+              <option value="All">All Categories</option>
+              <option value="Transport">Transport</option>
+              <option value="Guesthouses">Guesthouses</option>
+              <option value="Excursions">Excursions</option>
+              <option value="Rentals">Rentals</option>
+            </select>
+            <button id="vCopyManifestBtn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">📋 Copy Manifest</button>
+          </div>
+        </div>
+        <div id="vManifestStats" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+        <div id="vManifestRows" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+      </div>
       <div id="vendorCheckInAlertBox" class="hidden space-y-2"></div>
       <div id="vendorBookingsList" class="space-y-4"></div>
     </section>
@@ -461,50 +482,141 @@
 
   <!-- Modify Listing Modal (Requires Admin Re-Approval) -->
   <div id="modifyListingModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3">
-    <div class="bg-white rounded-2xl w-full max-w-md shadow-2xl border border-slate-200 p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">Modify Listing</h3>
+    <div class="bg-white rounded-2xl w-full max-w-3xl max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between sticky top-0 bg-white pb-2 border-b border-slate-100 z-10">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Edit Listing, Photos &amp; Card Look</h3>
+          <p class="text-[11px] text-slate-500">All edits are sent to Admin for verification before going live.</p>
+        </div>
         <button id="closeModBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-semibold">
-        Note: Every modification requires Explore Kaashidhoo Admin approval before going live again.
+        Note: Your current live listing stays visible while Admin verifies your new edits.
       </div>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Service Title</label>
-          <input id="modTitleInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Price (MVR)</label>
-          <input id="modPriceInput" type="number" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Location</label>
-          <input id="modLocInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Summary / Bio</label>
-          <textarea id="modSummaryInput" rows="2" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
-        </div>
-        <div id="modScheduleWrap" class="hidden space-y-2 pt-2 border-t border-slate-200">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-bold text-slate-800">Editable Ferry Schedule (Min 14 Days)</label>
-            <div class="flex items-center gap-1.5">
-              <span id="modSchedCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">14 days</span>
-              <button id="modAddRowBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold">+ Add Row</button>
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
+        <div class="lg:col-span-3 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Service Title</label>
+              <input id="modTitleInput" type="text" class="mod-live-inp w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Price (MVR)</label>
+              <input id="modPriceInput" type="number" min="1" class="mod-live-inp w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
             </div>
           </div>
-          <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white">
-            <table class="w-full text-left text-[11px]">
-              <thead class="bg-slate-50 text-slate-600 font-bold sticky top-0">
-                <tr><th class="px-2 py-1">Date</th><th class="px-2 py-1">Malé → Kaashidhoo</th><th class="px-2 py-1">Kaashidhoo → Malé</th><th class="px-2 py-1">Del</th></tr>
-              </thead>
-              <tbody id="modSchedEditTbody"></tbody>
-            </table>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Location</label>
+            <input id="modLocInput" type="text" class="mod-live-inp w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Card Summary Line</label>
+            <input id="modSummaryInput" type="text" class="mod-live-inp w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Full Description / Bio</label>
+            <textarea id="modDescInput" rows="3" class="mod-live-inp w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-800">🎨 Card Appearance</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Card Color Theme</label>
+                <select id="modCardTheme" class="mod-live-inp w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white font-semibold">
+                  <option value="teal">Default Teal</option>
+                  <option value="ocean">Ocean Blue</option>
+                  <option value="amber">Sunset Amber</option>
+                  <option value="dark">Luxury Dark</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Highlight Badge (optional)</label>
+                <input id="modCardBadge" type="text" placeholder="e.g. Popular, Island Favorite, New" class="mod-live-inp w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-800">📸 Listing Photos (Tap ★ to set Cover)</span>
+              <label class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold cursor-pointer">
+                + Add Photos
+                <input id="modAddPhotosInput" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+            </div>
+            <div id="modPhotosGrid" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Replace 360° Panorama Photo (optional)</label>
+              <input id="modPanoInput" type="file" accept="image/*" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-white file:font-semibold" />
+            </div>
+          </div>
+
+          <div id="modGhWrap" class="hidden p-3 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+            <div class="text-xs font-extrabold text-teal-950">🏨 Guesthouse Details &amp; Area Photos</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Room Type</label><input id="modGhRoomType" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Meal Plan</label><input id="modGhMealPlan" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Check-In Time</label><input id="modGhCheckInTime" type="time" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Check-Out Time</label><input id="modGhCheckOutTime" type="time" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Extra Guest / Night (MVR)</label><input id="modGhExtraGuestMvr" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Available Rooms</label><input id="modGhAvailRooms" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+            </div>
+          </div>
+
+          <div id="modRentWrap" class="hidden p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-800">🛵 Rental Options</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Pickup Location</label><input id="modRnPickup" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Delivery Note</label><input id="modRnDelivery" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Hourly Rate (MVR)</label><input id="modRnHourly" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Security Deposit (MVR)</label><input id="modRnDeposit" type="number" min="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+            </div>
+            <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Gear Add-Ons (Name:Price, comma-separated)</label><input id="modRnAddOns" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+          </div>
+
+          <div id="modExWrap" class="hidden p-3 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+            <div class="text-xs font-extrabold text-teal-950">🌴 Excursion Details</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Time Slots</label><input id="modExSlots" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Duration</label><input id="modExDuration" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Max Guests</label><input id="modExMaxGuests" type="number" min="1" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Meeting Point</label><input id="modExMeetingPoint" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Skill / Family Badge</label><input id="modExSkillLevel" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">What to Bring</label><input id="modExWhatToBring" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+              <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Weather Policy</label><input id="modExWeatherPolicy" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+            </div>
+            <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Included Services (comma-separated)</label><input id="modExServices" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+            <div><label class="block text-[11px] font-bold text-slate-700 mb-1">Optional Add-Ons (Name:Price, comma-separated)</label><input id="modExAddOns" type="text" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" /></div>
+          </div>
+
+          <div id="modScheduleWrap" class="hidden space-y-2 pt-2 border-t border-slate-200">
+            <div class="flex items-center justify-between gap-2">
+              <label class="text-xs font-bold text-slate-800">Editable Ferry Schedule (Min 14 Days)</label>
+              <div class="flex items-center gap-1.5">
+                <span id="modSchedCountBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">14 days</span>
+                <button id="modAddRowBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[10px] font-bold">+ Add Row</button>
+              </div>
+            </div>
+            <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white">
+              <table class="w-full text-left text-[11px]">
+                <thead class="bg-slate-50 text-slate-600 font-bold sticky top-0">
+                  <tr><th class="px-2 py-1">Date</th><th class="px-2 py-1">Malé → Kaashidhoo</th><th class="px-2 py-1">Kaashidhoo → Malé</th><th class="px-2 py-1">Del</th></tr>
+                </thead>
+                <tbody id="modSchedEditTbody"></tbody>
+              </table>
+            </div>
           </div>
         </div>
+
+        <div class="lg:col-span-2 space-y-2">
+          <div class="text-xs font-extrabold text-slate-800">👁️ Live Customer Card Preview</div>
+          <div id="modCardLivePreview" class="sticky top-14"></div>
+        </div>
       </div>
-      <button id="saveModBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Submit Modification for Admin Approval</button>
+      <button id="saveModBtn" type="button" class="hud-btn w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold">Submit Edits for Admin Verification</button>
     </div>
   </div>
 
@@ -820,6 +932,43 @@
               <input id="ghBookedRooms" type="number" min="0" value="3" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
             </div>
           </div>
+          <div class="p-3.5 rounded-xl bg-teal-50/70 border border-teal-200 space-y-2.5">
+            <div class="text-xs font-bold text-teal-950">Room Type, Meal Plan &amp; Check-In/Out Times</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Room Type</label>
+                <select id="ghRoomType" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">
+                  <option value="Standard Double">Standard Double</option>
+                  <option value="Deluxe Room">Deluxe Room</option>
+                  <option value="Family Suite">Family Suite</option>
+                  <option value="Beach Villa">Beach Villa</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Meal Plan</label>
+                <select id="ghMealPlan" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">
+                  <option value="Breakfast Included">Breakfast Included</option>
+                  <option value="Room Only">Room Only</option>
+                  <option value="Half Board (Breakfast + Dinner)">Half Board (Breakfast + Dinner)</option>
+                  <option value="Full Board (All Meals)">Full Board (All Meals)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Check-In Time</label>
+                <input id="ghCheckInTime" type="time" value="14:00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Check-Out Time</label>
+                <input id="ghCheckOutTime" type="time" value="12:00" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Extra Guest / Night (MVR)</label>
+                <input id="ghExtraGuestMvr" type="number" min="0" value="250" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
+            </div>
+          </div>
           <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
             <div class="text-xs font-bold text-slate-800">Required Guesthouse Area Photos (Exterior, Lobby, Room, Bathroom)</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -994,6 +1143,20 @@
                 </select>
               </div>
             </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Hourly Rate (MVR, 0 = Daily Only)</label>
+                <input id="rnHourlyMvr" type="number" min="0" value="60" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Refundable Security Deposit (MVR)</label>
+                <input id="rnDepositMvr" type="number" min="0" value="500" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Optional Gear Add-Ons (Name:Price MVR, comma-separated)</label>
+              <input id="rnAddOns" type="text" value="Extra Helmet:25, Child Seat:50, Phone Mount:20" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs bg-white" />
+            </div>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Island Tour Video (.mp4)</label>
@@ -1086,31 +1249,50 @@
       }
     }
 
+    function isMyVendorListing(l) {
+      if (!vendorAccount.signedIn) return false;
+      const myUid = vendorAccount.uid || "";
+      const myBiz = (vendorAccount.bizName || "").trim().toLowerCase();
+      if (myUid && l.vendorId === myUid) return true;
+      const lv = (l.vendor || l.vendorName || "").trim().toLowerCase();
+      return Boolean(myBiz && lv && lv === myBiz);
+    }
+    function isMyVendorBooking(b) {
+      if (!vendorAccount.signedIn) return false;
+      const myUid = vendorAccount.uid || "";
+      const myBiz = (vendorAccount.bizName || "").trim().toLowerCase();
+      if (myUid && b.vendorUid === myUid) return true;
+      const bv = (b.vendor || "").trim().toLowerCase();
+      return Boolean(myBiz && bv && bv === myBiz);
+    }
     function renderVendorListings() {
       const grid = document.getElementById("vendorListingsGrid");
-      grid.innerHTML = vendorListings.map(l => `
+      const myListings = vendorListings.filter(isMyVendorListing);
+      grid.innerHTML = myListings.length ? myListings.map(l => `
         <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden flex gap-3 p-3.5 shadow-sm">
           <img src="${l.img}" alt="${escapeHtml(l.title)}" class="w-24 h-24 rounded-xl object-cover shrink-0 bg-slate-100" />
           <div class="flex-1 min-w-0">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">${l.category}</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.listingStatus === "rejected" ? "bg-rose-100 text-rose-700" : l.listingStatus === "pending" ? "bg-amber-100 text-amber-800" : "bg-emerald-100 text-emerald-700"}">${l.listingStatus === "rejected" ? "Rejected" : l.listingStatus === "pending" ? "Pending Admin Approval" : "Live"}</span>
+              ${l.pendingEdit ? `<span class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-bold">🕒 Edit Pending Admin</span>` : ""}
             </div>
             <h4 class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(l.title)}</h4>
             <div class="text-xs text-slate-500">${escapeHtml(l.location)} • ${l.priceMvr.toLocaleString()} MVR</div>
             <div class="text-[11px] font-semibold text-slate-700 mt-1.5">${escapeHtml(l.summary)}</div>
             ${l.listingStatus === "rejected" && l.rejectionReason ? `<div class="mt-1 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1"><strong>Admin Note:</strong> ${escapeHtml(l.rejectionReason)}</div>` : ""}
+            ${l.pendingEditRejectedReason ? `<div class="mt-1 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded px-2 py-1"><strong>Edit Declined:</strong> ${escapeHtml(l.pendingEditRejectedReason)}</div>` : ""}
             <div class="flex items-center justify-between gap-2 mt-2">
               <span class="text-[10px] text-emerald-700 font-bold">✓ 360° Eye-View</span>
               <div class="flex gap-1.5">
                 <button type="button" data-lr-id="${l.id}" class="lr-open-btn px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 text-[11px] font-bold">Report</button>
-                <button type="button" data-mod-id="${l.id}" class="mod-open-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">Modify</button>
+                <button type="button" data-mod-id="${l.id}" class="mod-open-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold">Edit Card &amp; Details</button>
                 <button type="button" data-qa-id="${l.id}" class="qa-open-btn px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Update Availability</button>
               </div>
             </div>
           </div>
         </div>
-      `).join("");
+      `).join("") : `<div class="col-span-full p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">No listings in your vendor space yet. Use the form above to publish your first listing.</div>`;
       const unreadVendCount = vendorBookings.filter(b => (b.messages || []).length > (seenVendorMsgs[b.id] || 0) && activeVendorBookingId !== b.id).length;
       const uvBadge = document.getElementById("unreadVendorBadge");
       if (uvBadge) {
@@ -1128,10 +1310,73 @@
       seenVendorMsgs[bid] = count;
       try { localStorage.setItem("ek_vend_seen_msgs", JSON.stringify(seenVendorMsgs)); } catch (e) {}
     }
+    function renderTodayManifest() {
+      const dateEl = document.getElementById("vManifestDate");
+      const catEl = document.getElementById("vManifestCat");
+      const statsEl = document.getElementById("vManifestStats");
+      const rowsEl = document.getElementById("vManifestRows");
+      if (!dateEl || !statsEl || !rowsEl) return;
+      if (!dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+      const selDate = dateEl.value;
+      const selCat = catEl ? catEl.value : "All";
+
+      const dayBks = vendorBookings.filter(isMyVendorBooking).filter(b => {
+        if (b.status !== "Confirmed & Paid" && b.status !== "Cash Confirmed" && b.status !== "Stage 2 Confirmed") return false;
+        if (selCat !== "All" && b.category !== selCat) return false;
+        if (b.category === "Guesthouses") {
+          return b.checkIn === selDate || b.checkOut === selDate || b.date === selDate;
+        }
+        return b.date === selDate || (b.isRoundTrip && b.returnDate === selDate);
+      });
+
+      const checkedInCnt = dayBks.filter(b => Boolean(b.checkedInAt)).length;
+      const pendingCnt = dayBks.length - checkedInCnt;
+      const cashDue = dayBks.filter(b => b.status === "Cash Confirmed").reduce((s, b) => s + Number(b.bill?.totalMvr || b.amountMvr || 0), 0);
+
+      statsEl.innerHTML = `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[10px] text-slate-500 font-semibold">Confirmed Today</div><div class="text-base font-extrabold text-slate-900">${dayBks.length}</div></div>
+        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[10px] text-emerald-700 font-semibold">Checked In</div><div class="text-base font-extrabold text-emerald-800">${checkedInCnt}</div></div>
+        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200"><div class="text-[10px] text-amber-700 font-semibold">Awaiting</div><div class="text-base font-extrabold text-amber-800">${pendingCnt}</div></div>
+        <div class="p-2.5 rounded-xl bg-teal-50 border border-teal-200"><div class="text-[10px] text-teal-700 font-semibold">Cash to Collect</div><div class="text-base font-extrabold text-teal-800">${cashDue.toLocaleString()} MVR</div></div>
+      `;
+
+      if (!dayBks.length) {
+        rowsEl.innerHTML = `<div class="text-xs text-slate-400 text-center py-4 bg-slate-50 rounded-xl">No confirmed arrivals or trips scheduled for ${escapeHtml(selDate)}.</div>`;
+        return;
+      }
+
+      rowsEl.innerHTML = dayBks.map(b => {
+        const amt = Number(b.bill?.totalMvr || b.amountMvr || 0);
+        const detail = b.category === "Transport"
+          ? `${escapeHtml(b.tripRoute || "")} ${escapeHtml(b.tripTime || "")} • Seats: ${escapeHtml((b.seats || []).join(", ") || String(b.qty || 1))}`
+          : b.category === "Guesthouses"
+            ? `${b.checkOut === selDate ? "🚪 Check-Out Today" : "🏨 Check-In Today"} • ${b.qty || 1} room(s)`
+            : `${escapeHtml(b.exSlot || "")} • Qty: ${b.qty || 1}`;
+        const ciTag = (b.category === "Guesthouses" && b.checkedOutAt)
+          ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-white text-[10px] font-bold">🏁 Out</span>`
+          : b.checkedInAt
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">✅ In</span>`
+            : b.checkInStatus === "Pending Vendor"
+              ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">🔔 Pending</span>`
+              : `<span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-bold">⏳ Waiting</span>`;
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="font-extrabold text-slate-900">${escapeHtml(b.id)} • ${escapeHtml(b.customer || "Guest")} <span class="font-semibold text-slate-500">(${escapeHtml(b.service || b.title || "")})</span></div>
+              <div class="text-[11px] text-slate-600">${detail} • ${b.status === "Cash Confirmed" ? `<strong class="text-amber-700">Cash Due: ${amt.toLocaleString()} MVR</strong>` : `<span class="text-emerald-700 font-semibold">Paid</span>`}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${ciTag}
+              <button type="button" data-open-manifest-bk="${escapeHtml(b.id)}" class="open-manifest-bk-btn px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 text-[11px] font-bold">Open</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
     function renderVendorBookings() {
+      renderTodayManifest();
       const alertBox = document.getElementById("vendorCheckInAlertBox");
       if (alertBox) {
-        const pendingCIs = vendorBookings.filter(b => b.checkInStatus === "Pending Vendor" && !b.checkedInAt);
+        const pendingCIs = vendorBookings.filter(isMyVendorBooking).filter(b => b.checkInStatus === "Pending Vendor" && !b.checkedInAt);
         if (pendingCIs.length) {
           alertBox.classList.remove("hidden");
           alertBox.innerHTML = pendingCIs.map(b => `
@@ -1152,7 +1397,8 @@
         }
       }
       const list = document.getElementById("vendorBookingsList");
-      list.innerHTML = vendorBookings.map(b => {
+      const myBookings = vendorBookings.filter(isMyVendorBooking);
+      list.innerHTML = myBookings.length ? myBookings.map(b => {
         const isClosed = b.status === "Rejected" || b.status === "Cancelled";
         const badge =
           (b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed") ? "bg-emerald-100 text-emerald-800" :
@@ -1290,7 +1536,7 @@
             </div>
           </div>
         `;
-      }).join("");
+      }).join("") : `<div class="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center text-xs text-slate-500">No bookings for your business yet.</div>`;
 
 
       updateStats();
@@ -1427,23 +1673,147 @@
         activeModId = modBtn.dataset.modId;
         const l = vendorListings.find(x => x.id === activeModId);
         if (!l) return;
-        document.getElementById("modTitleInput").value = l.title || "";
-        document.getElementById("modPriceInput").value = l.priceMvr || 0;
-        document.getElementById("modLocInput").value = l.location || "";
-        document.getElementById("modSummaryInput").value = l.summary || "";
-        const modSchedWrap = document.getElementById("modScheduleWrap");
-        if (l.category === "Transport") {
-          modTempSchedule = (l.schedule && l.schedule.length >= 14)
-            ? l.schedule.map(r => ({ date: r.date || new Date().toISOString().slice(0, 10), depToIsland: r.depToIsland || r.dep || "07:00", depToMale: r.depToMale || r.arr || "15:00" }))
-            : build14DaySchedule(new Date().toISOString().slice(0, 10), l.schedule?.[0]?.depToIsland || l.schedule?.[0]?.dep || "07:00", l.schedule?.[0]?.depToMale || l.schedule?.[0]?.arr || "15:00", 14);
+        const src = l.pendingEdit ? { ...l, ...l.pendingEdit } : l;
+        window._modPhotos = Array.isArray(src.photos) && src.photos.length ? [...src.photos] : (src.img ? [src.img] : []);
+        window._modPanoUrl = src.pano || "";
+
+        document.getElementById("modTitleInput").value = src.title || "";
+        document.getElementById("modPriceInput").value = src.priceMvr || 0;
+        document.getElementById("modLocInput").value = src.location || "";
+        document.getElementById("modSummaryInput").value = src.summary || "";
+        document.getElementById("modDescInput").value = src.desc || src.bio || "";
+        document.getElementById("modCardTheme").value = src.cardTheme || "teal";
+        document.getElementById("modCardBadge").value = src.cardBadge || "";
+
+        document.getElementById("modGhWrap").classList.toggle("hidden", l.category !== "Guesthouses");
+        document.getElementById("modRentWrap").classList.toggle("hidden", l.category !== "Rentals");
+        document.getElementById("modExWrap").classList.toggle("hidden", l.category !== "Excursions");
+        document.getElementById("modScheduleWrap").classList.toggle("hidden", l.category !== "Transport");
+
+        if (l.category === "Guesthouses") {
+          document.getElementById("modGhRoomType").value = src.ghRoomType || "Standard Double";
+          document.getElementById("modGhMealPlan").value = src.ghMealPlan || "Breakfast Included";
+          document.getElementById("modGhCheckInTime").value = src.ghCheckInTime || "14:00";
+          document.getElementById("modGhCheckOutTime").value = src.ghCheckOutTime || "12:00";
+          document.getElementById("modGhExtraGuestMvr").value = src.ghExtraGuestMvr || 0;
+          document.getElementById("modGhAvailRooms").value = src.availableRooms ?? 5;
+        } else if (l.category === "Rentals") {
+          document.getElementById("modRnPickup").value = src.pickupLocation || "";
+          document.getElementById("modRnDelivery").value = src.deliveryNote || "";
+          document.getElementById("modRnHourly").value = src.rentHourlyMvr || 0;
+          document.getElementById("modRnDeposit").value = src.rentDepositMvr || 0;
+          document.getElementById("modRnAddOns").value = (src.rentAddOns || []).map(a => `${a.name}:${a.priceMvr}`).join(", ");
+        } else if (l.category === "Excursions") {
+          document.getElementById("modExSlots").value = (src.exSlots || []).join(", ");
+          document.getElementById("modExDuration").value = src.exDuration || "3 Hours";
+          document.getElementById("modExMaxGuests").value = src.exMaxGuests || 10;
+          document.getElementById("modExMeetingPoint").value = src.exMeetingPoint || "";
+          document.getElementById("modExSkillLevel").value = src.exSkillLevel || "";
+          document.getElementById("modExWhatToBring").value = (src.exWhatToBring || []).join(", ");
+          document.getElementById("modExWeatherPolicy").value = src.exWeatherPolicy || "";
+          document.getElementById("modExServices").value = (src.services || []).join(", ");
+          document.getElementById("modExAddOns").value = (src.exAddOns || []).map(a => `${a.name}:${a.priceMvr}`).join(", ");
+        } else if (l.category === "Transport") {
+          modTempSchedule = (src.schedule && src.schedule.length >= 14)
+            ? src.schedule.map(r => ({ date: r.date || new Date().toISOString().slice(0, 10), depToIsland: r.depToIsland || r.dep || "07:00", depToMale: r.depToMale || r.arr || "15:00" }))
+            : build14DaySchedule(new Date().toISOString().slice(0, 10), src.schedule?.[0]?.depToIsland || src.schedule?.[0]?.dep || "07:00", src.schedule?.[0]?.depToMale || src.schedule?.[0]?.arr || "15:00", 14);
           document.getElementById("modSchedEditTbody").innerHTML = renderScheduleRowsHtml(modTempSchedule, "mod");
           document.getElementById("modSchedCountBadge").textContent = modTempSchedule.length + " / 14+ days";
-          modSchedWrap.classList.remove("hidden");
-        } else {
-          modSchedWrap.classList.add("hidden");
         }
+        renderModPhotosAndPreview();
         document.getElementById("modifyListingModal").classList.remove("hidden");
       });
+
+      function renderModPhotosAndPreview() {
+        const l = vendorListings.find(x => x.id === activeModId);
+        if (!l) return;
+        const photos = window._modPhotos || [];
+        const pGrid = document.getElementById("modPhotosGrid");
+        if (pGrid) {
+          pGrid.innerHTML = photos.map((url, idx) => `
+            <div class="relative rounded-xl overflow-hidden border ${idx === 0 ? "border-teal-500 ring-2 ring-teal-500/30" : "border-slate-200"} bg-white">
+              <img src="${url}" alt="Photo" class="w-full h-16 object-cover" />
+              <div class="flex justify-between p-1 bg-white/95 text-[10px]">
+                <button type="button" data-mod-cover="${idx}" class="mod-cover-btn font-bold ${idx === 0 ? "text-teal-700" : "text-slate-600"}">${idx === 0 ? "★ Cover" : "Set ★"}</button>
+                <button type="button" data-mod-del-img="${idx}" class="mod-del-img-btn text-rose-600 font-bold">✕</button>
+              </div>
+            </div>
+          `).join("");
+        }
+        const prev = document.getElementById("modCardLivePreview");
+        if (prev) {
+          const title = document.getElementById("modTitleInput").value.trim() || l.title;
+          const price = Number(document.getElementById("modPriceInput").value) || l.priceMvr || 0;
+          const loc = document.getElementById("modLocInput").value.trim() || l.location || "Kaashidhoo";
+          const desc = document.getElementById("modDescInput").value.trim() || document.getElementById("modSummaryInput").value.trim() || l.desc || "";
+          const theme = document.getElementById("modCardTheme").value || "teal";
+          const badge = document.getElementById("modCardBadge").value.trim();
+          const coverImg = photos[0] || l.img;
+          const themeCls = theme === "dark" ? "bg-slate-900 text-white border-slate-700" : theme === "ocean" ? "bg-sky-50/50 text-slate-900 border-sky-300" : theme === "amber" ? "bg-amber-50/50 text-slate-900 border-amber-300" : "bg-white text-slate-900 border-slate-200";
+          const subTextCls = theme === "dark" ? "text-slate-300" : "text-slate-500";
+          prev.innerHTML = `
+            <article class="rounded-2xl border overflow-hidden shadow-md flex flex-col ${themeCls}">
+              <div class="relative h-44 bg-slate-100 overflow-hidden">
+                <img src="${coverImg}" alt="Preview" class="w-full h-full object-cover" />
+                <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+                  <span class="px-2.5 py-0.5 rounded-full bg-white/95 text-slate-800 text-[10px] font-bold shadow-sm">${escapeHtml(l.category)}</span>
+                  ${badge ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold shadow-sm">${escapeHtml(badge)}</span>` : ""}
+                </div>
+              </div>
+              <div class="p-4 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="font-bold text-sm leading-snug">${escapeHtml(title)}</h4>
+                  <span class="text-xs font-bold text-amber-500 shrink-0">★ ${escapeHtml(l.rating || "5.0")}</span>
+                </div>
+                <div class="text-[11px] ${subTextCls}">${escapeHtml(loc)}</div>
+                <p class="text-xs ${subTextCls} line-clamp-2">${escapeHtml(desc)}</p>
+                <div class="pt-2 border-t ${theme === "dark" ? "border-slate-700" : "border-slate-100"} flex items-center justify-between">
+                  <span class="text-sm font-extrabold ${theme === "dark" ? "text-teal-300" : "text-teal-700"}">${price.toLocaleString()} MVR <span class="text-[10px] font-normal">/ ${escapeHtml(l.unit || "unit")}</span></span>
+                  <span class="px-3 py-1 rounded-xl bg-teal-600 text-white text-[11px] font-bold">Book Now</span>
+                </div>
+              </div>
+            </article>`;
+        }
+      }
+
+      document.getElementById("modPhotosGrid")?.addEventListener("click", e => {
+        const cBtn = e.target.closest(".mod-cover-btn");
+        if (cBtn) {
+          const i = Number(cBtn.dataset.modCover);
+          if (i > 0 && window._modPhotos[i]) {
+            const [picked] = window._modPhotos.splice(i, 1);
+            window._modPhotos.unshift(picked);
+            renderModPhotosAndPreview();
+          }
+          return;
+        }
+        const dBtn = e.target.closest(".mod-del-img-btn");
+        if (dBtn) {
+          if ((window._modPhotos || []).length <= 1) { showToast("Keep at least 1 photo on the listing."); return; }
+          window._modPhotos.splice(Number(dBtn.dataset.modDelImg), 1);
+          renderModPhotosAndPreview();
+        }
+      });
+
+      document.getElementById("modAddPhotosInput")?.addEventListener("change", async e => {
+        const files = Array.from(e.target.files || []).slice(0, 6);
+        for (const f of files) {
+          const url = typeof compressImageFile === "function" ? await compressImageFile(f) : await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+          if (url) window._modPhotos.push(url);
+        }
+        renderModPhotosAndPreview();
+      });
+
+      document.getElementById("modPanoInput")?.addEventListener("change", async e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        window._modPanoUrl = typeof compressImageFile === "function" ? await compressImageFile(f) : await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(f); });
+        showToast("New 360° panorama attached!");
+      });
+
+      document.querySelectorAll(".mod-live-inp").forEach(el => el.addEventListener("input", renderModPhotosAndPreview));
+      document.getElementById("modCardTheme")?.addEventListener("change", renderModPhotosAndPreview);
+
       document.getElementById("modAddRowBtn").addEventListener("click", () => {
         const last = modTempSchedule[modTempSchedule.length - 1] || {};
         const nextD = last.date ? new Date(new Date(last.date + "T00:00:00").getTime() + 86400000).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
@@ -1499,19 +1869,60 @@
             showToast("Ferry schedule must have at least 14 days.");
             return;
           }
-          l.title = document.getElementById("modTitleInput").value.trim() || l.title;
-          l.priceMvr = Number(document.getElementById("modPriceInput").value) || l.priceMvr;
-          l.location = document.getElementById("modLocInput").value.trim() || l.location;
-          l.summary = document.getElementById("modSummaryInput").value.trim() || l.summary;
-          if (l.category === "Transport") {
-            l.schedule = modTempSchedule.map(r => ({ ...r }));
+          const editPayload = {
+            title: document.getElementById("modTitleInput").value.trim() || l.title,
+            priceMvr: Number(document.getElementById("modPriceInput").value) || l.priceMvr,
+            location: document.getElementById("modLocInput").value.trim() || l.location,
+            summary: document.getElementById("modSummaryInput").value.trim() || l.summary,
+            desc: document.getElementById("modDescInput").value.trim() || l.desc || "",
+            bio: document.getElementById("modDescInput").value.trim() || l.bio || "",
+            cardTheme: document.getElementById("modCardTheme").value || "teal",
+            cardBadge: document.getElementById("modCardBadge").value.trim(),
+            photos: (window._modPhotos && window._modPhotos.length) ? [...window._modPhotos] : (l.photos || [l.img]),
+            img: (window._modPhotos && window._modPhotos[0]) || l.img,
+            pano: window._modPanoUrl || l.pano || ""
+          };
+          if (l.category === "Guesthouses") {
+            editPayload.ghRoomType = document.getElementById("modGhRoomType").value.trim();
+            editPayload.ghMealPlan = document.getElementById("modGhMealPlan").value.trim();
+            editPayload.ghCheckInTime = document.getElementById("modGhCheckInTime").value || "14:00";
+            editPayload.ghCheckOutTime = document.getElementById("modGhCheckOutTime").value || "12:00";
+            editPayload.ghExtraGuestMvr = Number(document.getElementById("modGhExtraGuestMvr").value) || 0;
+            editPayload.availableRooms = Number(document.getElementById("modGhAvailRooms").value) || l.availableRooms;
+          } else if (l.category === "Rentals") {
+            editPayload.pickupLocation = document.getElementById("modRnPickup").value.trim();
+            editPayload.deliveryNote = document.getElementById("modRnDelivery").value.trim();
+            editPayload.rentHourlyMvr = Number(document.getElementById("modRnHourly").value) || 0;
+            editPayload.rentDepositMvr = Number(document.getElementById("modRnDeposit").value) || 0;
+            editPayload.rentAddOns = document.getElementById("modRnAddOns").value.split(",").map(x => { const p = x.split(":"); return p[0].trim() ? { name: p[0].trim(), priceMvr: Number(p[1]) || 0 } : null; }).filter(Boolean);
+          } else if (l.category === "Excursions") {
+            editPayload.exSlots = document.getElementById("modExSlots").value.split(",").map(s => s.trim()).filter(Boolean);
+            editPayload.exDuration = document.getElementById("modExDuration").value.trim();
+            editPayload.exMaxGuests = Number(document.getElementById("modExMaxGuests").value) || 10;
+            editPayload.exMeetingPoint = document.getElementById("modExMeetingPoint").value.trim();
+            editPayload.exSkillLevel = document.getElementById("modExSkillLevel").value.trim();
+            editPayload.exWhatToBring = document.getElementById("modExWhatToBring").value.split(",").map(s => s.trim()).filter(Boolean);
+            editPayload.exWeatherPolicy = document.getElementById("modExWeatherPolicy").value.trim();
+            editPayload.services = document.getElementById("modExServices").value.split(",").map(s => s.trim()).filter(Boolean);
+            editPayload.exAddOns = document.getElementById("modExAddOns").value.split(",").map(x => { const p = x.split(":"); return p[0].trim() ? { name: p[0].trim(), priceMvr: Number(p[1]) || 0 } : null; }).filter(Boolean);
+          } else if (l.category === "Transport") {
+            editPayload.schedule = modTempSchedule.map(r => ({ ...r }));
           }
-          l.listingStatus = "pending";
-          const payload = { title: l.title, priceMvr: l.priceMvr, location: l.location, summary: l.summary, listingStatus: "pending" };
-          if (l.category === "Transport") payload.schedule = l.schedule;
-          if (fbDb) fbDb.collection("listings").doc(l.id).set(payload, { merge: true }).catch(() => {});
+
+          if (l.listingStatus === "approved" || !l.listingStatus) {
+            editPayload.submittedAt = new Date().toISOString().slice(0, 16).replace("T", " ");
+            l.pendingEdit = editPayload;
+            l.pendingEditRejectedReason = "";
+            if (fbDb) fbDb.collection("listings").doc(l.id).set({ pendingEdit: editPayload, pendingEditRejectedReason: "" }, { merge: true }).catch(() => {});
+          } else {
+            Object.assign(l, editPayload);
+            l.listingStatus = "pending";
+            l.pendingEdit = null;
+            l.pendingEditRejectedReason = "";
+            if (fbDb) fbDb.collection("listings").doc(l.id).set({ ...editPayload, listingStatus: "pending", pendingEdit: null, pendingEditRejectedReason: "" }, { merge: true }).catch(() => {});
+          }
           renderVendorListings();
-          showToast("Modification submitted! Waiting for Admin approval.");
+          showToast("Edits submitted! Waiting for Admin verification.");
         }
         document.getElementById("modifyListingModal").classList.add("hidden");
       });
@@ -1525,7 +1936,7 @@
             if (!snap.empty || isSeeded) {
               const rem = [];
               snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
-              vendorListings = rem;
+              vendorListings = rem.filter(isMyVendorListing);
               renderVendorListings();
             }
           }, () => {});
@@ -1550,7 +1961,7 @@
                 }
                 if (activeVendorBookingId === nb.id) markVendSeen(nb.id, len);
               });
-              vendorBookings = rem.map(b => ({ ...b, service: b.title || b.service, customer: b.customer || "Customer" }));
+              vendorBookings = rem.filter(isMyVendorBooking).map(b => ({ ...b, service: b.title || b.service, customer: b.customer || "Customer" }));
               renderVendorBookings();
             }
           }, () => {});
@@ -1842,6 +2253,14 @@
           totalRooms: document.getElementById("ghTotalRooms") ? Number(document.getElementById("ghTotalRooms").value) || 8 : 8,
           availableRooms: document.getElementById("ghAvailRooms") ? Number(document.getElementById("ghAvailRooms").value) || 5 : 5,
           bookedRooms: document.getElementById("ghBookedRooms") ? Number(document.getElementById("ghBookedRooms").value) || 3 : 3,
+          ghRoomType: document.getElementById("ghRoomType") ? document.getElementById("ghRoomType").value : "Standard Double",
+          ghMealPlan: document.getElementById("ghMealPlan") ? document.getElementById("ghMealPlan").value : "Breakfast Included",
+          ghCheckInTime: document.getElementById("ghCheckInTime") ? document.getElementById("ghCheckInTime").value : "14:00",
+          ghCheckOutTime: document.getElementById("ghCheckOutTime") ? document.getElementById("ghCheckOutTime").value : "12:00",
+          ghExtraGuestMvr: document.getElementById("ghExtraGuestMvr") ? Number(document.getElementById("ghExtraGuestMvr").value) || 0 : 0,
+          rentHourlyMvr: document.getElementById("rnHourlyMvr") ? Number(document.getElementById("rnHourlyMvr").value) || 0 : 0,
+          rentDepositMvr: document.getElementById("rnDepositMvr") ? Number(document.getElementById("rnDepositMvr").value) || 0 : 0,
+          rentAddOns: document.getElementById("rnAddOns") ? document.getElementById("rnAddOns").value.split(",").map(x => { const p = x.split(":"); return p[0].trim() ? { name: p[0].trim(), priceMvr: Number(p[1]) || 0 } : null; }).filter(Boolean) : [],
           totalSeats: tempSeatConfig.rows * (tempSeatConfig.leftCols + tempSeatConfig.rightCols),
           bookedSeatsList: tempBookedSeats,
           seatConfig: tempSeatConfig,
@@ -2195,6 +2614,23 @@
         }
       });
 
+      document.getElementById("vManifestDate")?.addEventListener("change", renderTodayManifest);
+      document.getElementById("vManifestCat")?.addEventListener("change", renderTodayManifest);
+      document.getElementById("vCopyManifestBtn")?.addEventListener("click", () => {
+        const selDate = document.getElementById("vManifestDate")?.value || new Date().toISOString().slice(0, 10);
+        const rows = Array.from(document.querySelectorAll("#vManifestRows > div")).map(el => el.innerText.replace(/\s+Open$/, "").replace(/\n+/g, " • ")).join("\n");
+        const txtOut = `Explore Kaashidhoo Manifest (${selDate})\n` + (rows || "No confirmed bookings.");
+        if (navigator.clipboard) navigator.clipboard.writeText(txtOut).catch(() => {});
+        showToast("Manifest copied for " + selDate);
+      });
+      document.getElementById("vManifestRows")?.addEventListener("click", e => {
+        const btn = e.target.closest(".open-manifest-bk-btn");
+        if (!btn) return;
+        activeVendorBookingId = btn.dataset.openManifestBk;
+        renderVendorBookings();
+        const target = document.querySelector(`[data-vbk-tab="${activeVendorBookingId}"]`);
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
       document.getElementById("vendorCheckInAlertBox")?.addEventListener("click", e => {
         const appBtn = e.target.closest(".v-approve-ci-btn");
         if (appBtn) {

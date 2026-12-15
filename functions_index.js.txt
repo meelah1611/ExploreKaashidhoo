@@ -1,19 +1,15 @@
 // Firebase Cloud Function (v2) — Deploy when on Firebase Blaze Plan
-// Sends automated Email (Nodemailer) + WhatsApp (Twilio) / Viber Bot message
-// to BOTH Admin and Vendor whenever a new booking is created in Firestore.
+// Sends automated Email (Nodemailer) + WhatsApp (Twilio) to Admin and Vendor
+// on new bookings, bank slip uploads, and Agent Check-In approval requests.
 
-const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentUpdated } = require("firebase-functions/v2/firestore");
 const admin = require("firebase-admin");
 const nodemailer = require("nodemailer");
 
 admin.initializeApp();
 const db = admin.firestore();
 
-exports.notifyOnNewBooking = onDocumentCreated("bookings/{bookingId}", async (event) => {
-  const bk = event.data.data();
-  if (!bk) return;
-
-  // 1. Load Admin Notification Settings & Vendor Contact Details
+async function dispatchAlerts(subject, textBody, bk) {
   const settingsSnap = await db.collection("settings").doc("notifications").get();
   const settings = settingsSnap.exists ? settingsSnap.data() : {};
 
@@ -28,18 +24,6 @@ exports.notifyOnNewBooking = onDocumentCreated("bookings/{bookingId}", async (ev
     }
   }
 
-  const subject = `New Booking ${bk.id} — ${bk.title}`;
-  const textBody =
-    `A new booking has been made on Explore Kaashidhoo!\n\n` +
-    `Booking ID: ${bk.id}\n` +
-    `Service: ${bk.title}\n` +
-    `Vendor: ${bk.vendor}\n` +
-    `Customer: ${bk.customer || "Customer"}\n` +
-    `Date: ${bk.date}\n` +
-    `Amount: ${bk.amountMvr || 0} MVR\n` +
-    `Payment Method: ${bk.payMethod}`;
-
-  // 2. Send Email to BOTH Admin and Vendor (configure SMTP_USER & SMTP_PASS in Firebase Secrets)
   const recipients = [settings.adminEmail, vendorEmail].filter(Boolean);
   if (recipients.length && process.env.SMTP_USER && process.env.SMTP_PASS) {
     const transporter = nodemailer.createTransport({
@@ -54,8 +38,6 @@ exports.notifyOnNewBooking = onDocumentCreated("bookings/{bookingId}", async (ev
     });
   }
 
-  // 3. Send Automated WhatsApp / Viber Message to BOTH Admin and Vendor
-  // Example using Twilio WhatsApp API (set TWILIO_SID, TWILIO_TOKEN, TWILIO_WHATSAPP_FROM in Secrets)
   const phones = [settings.adminPhone, vendorPhone].filter(Boolean);
   if (phones.length && process.env.TWILIO_SID && process.env.TWILIO_TOKEN) {
     const auth = Buffer.from(`${process.env.TWILIO_SID}:${process.env.TWILIO_TOKEN}`).toString("base64");
@@ -74,5 +56,53 @@ exports.notifyOnNewBooking = onDocumentCreated("bookings/{bookingId}", async (ev
         })
       });
     }
+  }
+}
+
+exports.notifyOnNewBooking = onDocumentCreated("bookings/{bookingId}", async (event) => {
+  const bk = event.data.data();
+  if (!bk) return;
+
+  const subject = `New Booking ${bk.id} — ${bk.title}`;
+  const textBody =
+    `A new booking has been made on Explore Kaashidhoo!\n\n` +
+    `Booking ID: ${bk.id}\n` +
+    `Service: ${bk.title}\n` +
+    `Vendor: ${bk.vendor}\n` +
+    `Customer: ${bk.customer || "Customer"}\n` +
+    `Date: ${bk.date}\n` +
+    `Amount: ${bk.amountMvr || 0} MVR\n` +
+    `Payment Method: ${bk.payMethod}`;
+
+  await dispatchAlerts(subject, textBody, bk);
+});
+
+exports.notifyOnBookingUpdate = onDocumentUpdated("bookings/{bookingId}", async (event) => {
+  const before = event.data.before.data() || {};
+  const after = event.data.after.data() || {};
+  if (!after.id) return;
+
+  // 1. Agent Check-In Request (needs Vendor approval)
+  if (before.checkInStatus !== "Pending Vendor" && after.checkInStatus === "Pending Vendor") {
+    const subject = `🔔 Check-In Approval Needed: ${after.id} — ${after.title}`;
+    const textBody =
+      `An agent has requested Check-In approval on Explore Kaashidhoo:\n\n` +
+      `Booking ID: ${after.id}\n` +
+      `Service: ${after.title}\n` +
+      `Guest: ${after.customer || "Guest"}\n` +
+      `Agent: ${after.checkInRequestedBy || "Vendor Agent"}\n` +
+      `Requested At: ${after.checkInRequestedAt || "Now"}\n\n` +
+      `Open the Vendor Portal to Approve or Decline: https://meelah1611.github.io/ExploreKaashidhoo/vendor.html`;
+    await dispatchAlerts(subject, textBody, after);
+  }
+
+  // 2. Bank Transfer Slip Uploaded
+  if (!before.slipDataUrl && after.slipDataUrl) {
+    const subject = `💳 Bank Slip Uploaded: ${after.id} — ${after.title}`;
+    const textBody =
+      `Customer uploaded a bank transfer slip for ${after.id} (${after.title}).\n` +
+      `Guest: ${after.customer || "Customer"} • Amount: ${after.amountMvr || 0} MVR\n\n` +
+      `Review & confirm payment in the Vendor Portal: https://meelah1611.github.io/ExploreKaashidhoo/vendor.html`;
+    await dispatchAlerts(subject, textBody, after);
   }
 });

@@ -400,6 +400,22 @@
   </div>
 
   <!-- Admin Full Listing Details Modal -->
+  <div id="adminEditReviewModal" class="fixed inset-0 z-[115] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">✏️ Verify Vendor Listing Edit</h3>
+          <p id="aerSubtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeAerBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="aerBody" class="space-y-3 text-xs"></div>
+      <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+        <button id="aerApproveBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">✓ Approve &amp; Publish Edit</button>
+        <button id="aerDeclineBtn" type="button" class="py-2.5 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold">✕ Decline Edit</button>
+      </div>
+    </div>
+  </div>
   <div id="adminListingDetModal" class="fixed inset-0 z-[114] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3">
     <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
       <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
@@ -717,10 +733,12 @@
                     <div>
                       <span class="px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 text-[10px] font-bold">${escapeHtml(l.category)}</span>
                       <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${stBadge}">${st}</span>
+                      ${l.pendingEdit ? `<span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold animate-pulse">✏️ Edit Pending</span>` : ""}
                       <div class="font-bold text-xs text-slate-900 mt-1">${escapeHtml(l.title)}</div>
                       <div class="text-[11px] text-slate-500">${(l.priceMvr || 0).toLocaleString()} MVR • ${escapeHtml(l.location || "Kaashidhoo")}</div>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
+                      ${l.pendingEdit ? `<button type="button" data-review-edit="${l.id}" class="aer-open-btn px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">✏️ Review Edit</button>` : ""}
                       <button type="button" data-ald-id="${l.id}" class="ald-open-btn px-2.5 py-1 rounded-lg bg-slate-900 text-white text-[11px] font-bold">Listing View</button>
                       <button type="button" data-app-listing="${l.id}" class="v-app-lst-btn px-2.5 py-1 rounded-lg bg-teal-600 text-white text-[11px] font-bold">Approve</button>
                       <button type="button" data-rej-listing="${l.id}" class="v-rej-lst-btn px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-[11px] font-bold">Reject</button>
@@ -1076,7 +1094,85 @@
         }
       });
 
+      let activeAerListing = null;
+      function openAdminEditReview(l) {
+        activeAerListing = l;
+        const pe = l.pendingEdit || {};
+        document.getElementById("aerSubtitle").textContent = `${l.vendor || "Vendor"} • Submitted ${pe.submittedAt || "recently"}`;
+        const themeCls = pe.cardTheme === "dark" ? "bg-slate-900 text-white border-slate-700" : pe.cardTheme === "ocean" ? "bg-sky-50/50 text-slate-900 border-sky-300" : pe.cardTheme === "amber" ? "bg-amber-50/50 text-slate-900 border-amber-300" : "bg-white text-slate-900 border-slate-200";
+        const subCls = pe.cardTheme === "dark" ? "text-slate-300" : "text-slate-500";
+        const photos = Array.isArray(pe.photos) && pe.photos.length ? pe.photos : (pe.img ? [pe.img] : [l.img]);
+        document.getElementById("aerBody").innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <div class="font-extrabold text-slate-800">Changes Summary</div>
+              <div><strong>Title:</strong> ${escapeHtml(l.title)} → <span class="text-teal-700 font-bold">${escapeHtml(pe.title || l.title)}</span></div>
+              <div><strong>Price:</strong> ${(l.priceMvr || 0).toLocaleString()} → <span class="text-teal-700 font-bold">${(pe.priceMvr || l.priceMvr || 0).toLocaleString()} MVR</span></div>
+              <div><strong>Location:</strong> ${escapeHtml(pe.location || l.location || "")}</div>
+              <div><strong>Card Theme:</strong> ${escapeHtml(pe.cardTheme || "teal")} ${pe.cardBadge ? `• Badge: <span class="font-bold">${escapeHtml(pe.cardBadge)}</span>` : ""}</div>
+              <div><strong>Photos:</strong> ${photos.length} photo(s)</div>
+              <div><strong>Summary:</strong> ${escapeHtml(pe.summary || "")}</div>
+              <div><strong>Bio:</strong> ${escapeHtml(pe.desc || pe.bio || "")}</div>
+            </div>
+            <div class="space-y-1.5">
+              <div class="font-extrabold text-slate-800">Updated Customer Card Preview</div>
+              <div class="rounded-2xl border overflow-hidden shadow-sm ${themeCls}">
+                <div class="relative h-36 bg-slate-100">
+                  <img src="${photos[0] || l.img}" alt="Cover" class="w-full h-full object-cover" />
+                  <div class="absolute top-2 left-2 flex gap-1">
+                    <span class="px-2 py-0.5 rounded-full bg-white/95 text-slate-800 text-[10px] font-bold">${escapeHtml(l.category)}</span>
+                    ${pe.cardBadge ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold">${escapeHtml(pe.cardBadge)}</span>` : ""}
+                  </div>
+                </div>
+                <div class="p-3 space-y-1">
+                  <div class="font-bold text-sm">${escapeHtml(pe.title || l.title)}</div>
+                  <div class="text-[11px] ${subCls}">${escapeHtml(pe.location || l.location || "")}</div>
+                  <div class="text-xs font-extrabold text-teal-600">${(pe.priceMvr || l.priceMvr || 0).toLocaleString()} MVR</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          ${photos.length > 1 ? `
+            <div class="space-y-1">
+              <div class="font-bold text-slate-700">Submitted Photos (${photos.length})</div>
+              <div class="grid grid-cols-4 gap-2">${photos.map(u => `<img src="${u}" class="w-full h-16 object-cover rounded-lg border border-slate-200" />`).join("")}</div>
+            </div>` : ""}
+        `;
+        document.getElementById("adminEditReviewModal").classList.remove("hidden");
+      }
+      document.getElementById("closeAerBtn")?.addEventListener("click", () => document.getElementById("adminEditReviewModal").classList.add("hidden"));
+      document.getElementById("aerApproveBtn")?.addEventListener("click", () => {
+        if (!activeAerListing || !activeAerListing.pendingEdit) return;
+        const pe = activeAerListing.pendingEdit;
+        Object.assign(activeAerListing, pe);
+        activeAerListing.listingStatus = "approved";
+        activeAerListing.pendingEdit = null;
+        activeAerListing.pendingEditRejectedReason = "";
+        if (fbDb) fbDb.collection("listings").doc(activeAerListing.id).set({ ...pe, listingStatus: "approved", pendingEdit: null, pendingEditRejectedReason: "" }, { merge: true }).catch(() => {});
+        document.getElementById("adminEditReviewModal").classList.add("hidden");
+        renderVendors();
+        showToast(`Approved & published edits for "${activeAerListing.title}"!`);
+      });
+      document.getElementById("aerDeclineBtn")?.addEventListener("click", () => {
+        if (!activeAerListing) return;
+        const target = activeAerListing;
+        document.getElementById("adminEditReviewModal").classList.add("hidden");
+        openRejectModal("Decline Edit: " + target.title, reason => {
+          target.pendingEdit = null;
+          target.pendingEditRejectedReason = reason;
+          if (fbDb) fbDb.collection("listings").doc(target.id).set({ pendingEdit: null, pendingEditRejectedReason: reason }, { merge: true }).catch(() => {});
+          renderVendors();
+          showToast(`Declined edit for "${target.title}".`);
+        });
+      });
+
       document.getElementById("vendorKycList").addEventListener("click", e => {
+        const aer = e.target.closest(".aer-open-btn");
+        if (aer) {
+          const l = adminListings.find(x => x.id === aer.dataset.reviewEdit);
+          if (l && l.pendingEdit) openAdminEditReview(l);
+          return;
+        }
         const insp = e.target.closest(".inspect-360-btn");
         if (insp) {
           const v = vendors.find(x => x.id === insp.dataset.inspect360);
