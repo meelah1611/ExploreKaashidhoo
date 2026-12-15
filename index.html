@@ -1371,7 +1371,16 @@
         return;
       }
 
-      list.innerHTML = myList.map(b => {
+      const justMadeBanner = (window._justBookedId && myList.some(b => b.id === window._justBookedId))
+        ? `<div class="p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-400 text-emerald-950 text-xs flex items-center justify-between gap-2 shadow-sm">
+             <div>
+               <div class="font-extrabold text-sm text-emerald-900">✅ Booking Made! (${escapeHtml(window._justBookedId)})</div>
+               <div class="text-emerald-800 mt-0.5">Your booking request has been sent to the vendor. Track status, chat, and pay below.</div>
+             </div>
+             <button type="button" onclick="window._justBookedId=null;this.parentElement.remove();" class="px-2 py-1 rounded-lg bg-white border border-emerald-200 text-[10px] font-bold text-emerald-800">Dismiss</button>
+           </div>`
+        : "";
+      list.innerHTML = justMadeBanner + myList.map(b => {
         const isClosed = b.status === "Rejected" || b.status === "Cancelled";
         const isPaid = b.status === "Confirmed & Paid";
         const isCashConfirmed = b.status === "Cash Confirmed";
@@ -3008,9 +3017,17 @@
             }
           }).catch(() => {});
         }
+        window._justBookedId = newBk.id;
         updateAuthUI();
         document.getElementById("bookingModal").classList.add("hidden");
-        showToast("Booking request " + newBk.id + " sent to " + item.vendor + "!");
+        document.getElementById("detailsModal")?.classList.add("hidden");
+        renderMyBookings();
+        document.getElementById("myBookingsModal").classList.remove("hidden");
+        setTimeout(() => {
+          const cardBtn = document.querySelector(`#myBookingsList [data-bk-tab="${newBk.id}"]`);
+          if (cardBtn) cardBtn.scrollIntoView({ behavior: "smooth", block: "center" });
+        }, 80);
+        showToast("✅ Booking " + newBk.id + " made! Redirected to My Bookings.");
       });
 
       // My Bookings Listeners

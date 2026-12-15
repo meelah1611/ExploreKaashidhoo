@@ -870,16 +870,23 @@
     function updatePortalAuthGate() {
       const landing = document.getElementById("vendorAuthLanding");
       const shell = document.getElementById("vendorDashboardShell");
+      const profileTabBtn = document.querySelector('.tab-btn[data-tab="profile"]');
       if (vendorAccount.signedIn && vendorAccount.verificationStatus === "verified") {
         landing.classList.add("hidden");
         shell.classList.remove("hidden");
+        if (profileTabBtn) profileTabBtn.classList.add("hidden");
+        const profPanel = document.getElementById("tab-profile");
+        if (profPanel && !profPanel.classList.contains("hidden") && typeof switchTab === "function") switchTab("bookings");
       } else if (vendorAccount.signedIn && vendorAccount.isRegistering) {
         landing.classList.add("hidden");
         shell.classList.remove("hidden");
+        if (profileTabBtn) profileTabBtn.classList.remove("hidden");
       } else {
         landing.classList.remove("hidden");
         shell.classList.add("hidden");
       }
+      if (typeof renderVendorListings === "function") renderVendorListings();
+      if (typeof renderVendorBookings === "function") renderVendorBookings();
     }
 
     function updateVerificationUI() {
@@ -898,13 +905,15 @@
     }
 
     function updateStats() {
-      document.getElementById("statIncoming").textContent = String(vendorBookings.filter(b => b.status === "Pending Vendor").length);
-      document.getElementById("statChats").textContent = String(vendorBookings.filter(b => b.status === "Chat Open" || b.status === "Slip Uploaded").length);
-      document.getElementById("statConfirmed").textContent = String(vendorBookings.filter(b => b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed").length);
-      document.getElementById("statListings").textContent = String(vendorListings.length);
-      document.getElementById("pendingCountBadge").textContent = String(vendorBookings.length);
+      const myBks = vendorBookings.filter(isMyVendorBooking);
+      const myLsts = vendorListings.filter(isMyVendorListing);
+      document.getElementById("statIncoming").textContent = String(myBks.filter(b => b.status === "Pending Vendor").length);
+      document.getElementById("statChats").textContent = String(myBks.filter(b => b.status === "Chat Open" || b.status === "Slip Uploaded").length);
+      document.getElementById("statConfirmed").textContent = String(myBks.filter(b => b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed").length);
+      document.getElementById("statListings").textContent = String(myLsts.length);
+      document.getElementById("pendingCountBadge").textContent = String(myBks.length);
 
-      const confirmed = vendorBookings.filter(b => b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed");
+      const confirmed = myBks.filter(b => b.status === "Confirmed & Paid" || b.status === "Stage 2 Confirmed");
       const bankSum = confirmed.filter(b => b.payMethod === "Bank Transfer").reduce((s, b) => s + (b.amountMvr || 0), 0);
       const arrSum = confirmed.filter(b => b.payMethod === "Pay on Arrival").reduce((s, b) => s + (b.amountMvr || 0), 0);
       document.getElementById("earnBank").textContent = bankSum.toLocaleString() + " MVR";
@@ -1252,10 +1261,16 @@
     function isMyVendorListing(l) {
       if (!vendorAccount.signedIn) return false;
       const myUid = vendorAccount.uid || "";
+      const myId = vendorAccount.id || "";
       const myBiz = (vendorAccount.bizName || "").trim().toLowerCase();
+      const myEmail = (vendorAccount.email || "").trim().toLowerCase();
       if (myUid && l.vendorId === myUid) return true;
-      const lv = (l.vendor || l.vendorName || "").trim().toLowerCase();
-      return Boolean(myBiz && lv && lv === myBiz);
+      if (myId && l.vendorId === myId) return true;
+      const lv = (l.vendor || "").trim().toLowerCase();
+      const lvn = (l.vendorName || "").trim().toLowerCase();
+      if (myBiz && ((lv && lv === myBiz) || (lvn && lvn === myBiz))) return true;
+      if (myEmail && l.vendorEmail && l.vendorEmail.trim().toLowerCase() === myEmail) return true;
+      return false;
     }
     function isMyVendorBooking(b) {
       if (!vendorAccount.signedIn) return false;
@@ -1936,7 +1951,7 @@
             if (!snap.empty || isSeeded) {
               const rem = [];
               snap.forEach(d => rem.push({ id: d.id, ...d.data() }));
-              vendorListings = rem.filter(isMyVendorListing);
+              vendorListings = rem;
               renderVendorListings();
             }
           }, () => {});
@@ -1961,7 +1976,7 @@
                 }
                 if (activeVendorBookingId === nb.id) markVendSeen(nb.id, len);
               });
-              vendorBookings = rem.filter(isMyVendorBooking).map(b => ({ ...b, service: b.title || b.service, customer: b.customer || "Customer" }));
+              vendorBookings = rem.map(b => ({ ...b, service: b.title || b.service, customer: b.customer || "Customer" }));
               renderVendorBookings();
             }
           }, () => {});
