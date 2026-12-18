@@ -266,6 +266,7 @@
         <div id="vManifestRows" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
       </div>
       <div id="vendorCheckInAlertBox" class="hidden space-y-2"></div>
+      <div id="vendorBookingsFilterBar" class="flex items-center gap-1.5 overflow-x-auto pb-1"></div>
       <div id="vendorBookingsList" class="space-y-4"></div>
     </section>
 
@@ -1411,8 +1412,38 @@
           alertBox.innerHTML = "";
         }
       }
+      if (typeof window._activeVendBkFilter === "undefined") window._activeVendBkFilter = "ongoing";
+      const getVendStartEnd = b => {
+        const startVal = b.startedAt || (b.createdAt ? new Date(b.createdAt).toISOString().slice(0, 10) + " " + new Date(b.createdAt).toTimeString().slice(0, 5) : (b.date || "—"));
+        const endVal = b.endedAt || b.checkedOutAt || b.completedAt || b.cancelledAt || "";
+        const endReason = b.endReason || (b.checkedOutAt ? "Checked Out" : b.completedAt ? "Completed" : (b.status === "Cancelled" || b.status === "Rejected") ? b.status : "");
+        return {
+          startLabel: startVal,
+          endLabel: endVal ? `${endVal}${endReason ? " (" + endReason + ")" : ""}` : (b.status === "Cancelled" || b.status === "Rejected" ? b.status : "In Progress")
+        };
+      };
+      const isVendChatClosed = b => Boolean(b.chatClosed || b.checkedOutAt || b.completedAt || b.endedAt || b.status === "Cancelled" || b.status === "Rejected");
+      const getVendBkBucket = b => isVendChatClosed(b) ? "history" : "ongoing";
       const list = document.getElementById("vendorBookingsList");
-      const myBookings = vendorBookings.filter(isMyVendorBooking);
+      const allMyBookings = vendorBookings.filter(isMyVendorBooking).slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      const vCounts = {
+        ongoing: allMyBookings.filter(b => getVendBkBucket(b) === "ongoing").length,
+        history: allMyBookings.filter(b => getVendBkBucket(b) === "history").length
+      };
+      if (window._activeVendBkFilter !== "ongoing" && window._activeVendBkFilter !== "history") window._activeVendBkFilter = "ongoing";
+      const vfBar = document.getElementById("vendorBookingsFilterBar");
+      if (vfBar) {
+        vfBar.className = "grid grid-cols-2 rounded-2xl overflow-hidden border border-slate-200 bg-white text-slate-500 shadow-sm";
+        vfBar.innerHTML = `
+          <button type="button" data-vbk-filter="ongoing" class="vbk-filter-btn py-3 text-xs font-bold transition border-b-2 ${window._activeVendBkFilter === "ongoing" ? "border-teal-600 text-teal-700 bg-teal-50/50" : "border-transparent text-slate-500 hover:text-slate-800"}">
+            ⏱ Ongoing (${vCounts.ongoing})
+          </button>
+          <button type="button" data-vbk-filter="history" class="vbk-filter-btn py-3 text-xs font-bold transition border-b-2 ${window._activeVendBkFilter === "history" ? "border-teal-600 text-teal-700 bg-teal-50/50" : "border-transparent text-slate-500 hover:text-slate-800"}">
+            ↺ History (${vCounts.history})
+          </button>
+        `;
+      }
+      const myBookings = allMyBookings.filter(b => getVendBkBucket(b) === window._activeVendBkFilter);
       list.innerHTML = myBookings.length ? myBookings.map(b => {
         const isClosed = b.status === "Rejected" || b.status === "Cancelled";
         const badge =
@@ -1464,6 +1495,7 @@
                       ${b.checkInStatus === "Pending Vendor" && !b.checkedInAt ? `<button type="button" data-v-app-ci="${escapeHtml(b.id)}" class="v-approve-ci-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">✓ Approve Check-In</button><button type="button" data-v-dec-ci="${escapeHtml(b.id)}" class="v-decline-ci-btn px-2.5 py-1 rounded-lg bg-white border border-rose-300 text-rose-700 font-bold">✕ Decline</button>` : ""}
                       ${!b.checkedInAt && b.checkInStatus !== "Pending Vendor" ? `<button type="button" data-v-checkin="${escapeHtml(b.id)}" class="v-checkin-btn px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">✓ Check In</button>` : ""}
                       ${b.category === "Guesthouses" && b.checkedInAt && !b.checkedOutAt ? `<button type="button" data-v-checkout="${escapeHtml(b.id)}" class="v-checkout-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">🚪 Check Out</button>` : ""}
+                      ${b.category !== "Guesthouses" && b.checkedInAt && !b.completedAt ? `<button type="button" data-v-complete="${escapeHtml(b.id)}" class="v-complete-btn px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold">✓ Finish / History</button>` : ""}
                     </div>
                   </div>
                 ` : ""}
@@ -1491,42 +1523,59 @@
                    </div>
                  `).join("") : `<div class="text-xs text-slate-400 text-center py-10">No messages yet. Send a reply below.</div>`}
                </div>
-               <div class="flex gap-2 items-center">
-                 <button type="button" class="vchat-attach-btn px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-bold shrink-0" title="Attach file or photo">📎</button>
-                 <input type="file" data-vchat-file="${escapeHtml(b.id)}" accept="image/*,.pdf,.doc,.docx" class="vchat-file-input sr-only" />
-                 <input type="text" data-vchat-input="${escapeHtml(b.id)}" placeholder="Reply to customer..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
-                 <button type="button" data-vsend-chat="${escapeHtml(b.id)}" class="vsend-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">Send</button>
-               </div>
+               ${isVendChatClosed(b)
+                 ? `<div class="p-3 rounded-xl bg-slate-100 border border-slate-300 text-center text-xs font-bold text-slate-600">🔒 Chat closed — booking ${escapeHtml(b.endReason || (b.checkedOutAt ? "checked out" : "finished"))}${b.endedAt ? " on " + escapeHtml(b.endedAt) : ""}. Past messages are saved above.</div>`
+                 : `<div class="flex gap-2 items-center">
+                      <button type="button" class="vchat-attach-btn px-3 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-sm font-bold shrink-0" title="Attach file or photo">📎</button>
+                      <input type="file" data-vchat-file="${escapeHtml(b.id)}" accept="image/*,.pdf,.doc,.docx" class="vchat-file-input sr-only" />
+                      <input type="text" data-vchat-input="${escapeHtml(b.id)}" placeholder="Reply to customer..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
+                      <button type="button" data-vsend-chat="${escapeHtml(b.id)}" class="vsend-chat-btn px-4 py-2.5 rounded-xl bg-teal-600 text-white text-xs font-bold shrink-0">Send</button>
+                    </div>`}
 
              </div>`;
 
         const isVExpanded = activeVendorBookingId === b.id;
         const lastVMsg = (b.messages && b.messages.length) ? b.messages[b.messages.length - 1].text : "";
+        const vClosed = isVendChatClosed(b);
+        const vlRef = vendorListings.find(x => x.id === b.listingId || x.title === b.service);
+        const vThumb = (vlRef && vlRef.img) || "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=200";
+        const vTot = Number(b.bill?.totalMvr || b.amountMvr || 0);
+        const vSe = getVendStartEnd(b);
+        const vCustLabel = (b.status === "Confirmed & Paid" || b.status === "Cash Confirmed") ? b.customer : String(b.customer || "Customer").replace(/\s*\([^)]*\)\s*$/, "");
+        const vPill = vClosed
+          ? `<span class="px-2.5 py-0.5 rounded-full ${b.status === "Cancelled" || b.status === "Rejected" ? "bg-rose-100 text-rose-700 border-rose-200" : "bg-slate-100 text-slate-700 border-slate-200"} border text-[10px] font-bold shrink-0">${b.status === "Cancelled" || b.status === "Rejected" ? "✕ " + escapeHtml(b.status) : "✓ Finished"}</span>`
+          : `<span class="px-2.5 py-0.5 rounded-full ${b.status === "Pending Vendor" ? "bg-amber-100 text-amber-800 border-amber-200" : "bg-emerald-100 text-emerald-800 border-emerald-200"} border text-[10px] font-bold shrink-0">● ${b.status === "Pending Vendor" ? "Pending" : "Ongoing"}</span>`;
+        const vBarCls = vClosed ? "bg-slate-100 border-slate-200 text-slate-600" : "bg-teal-50/70 border-teal-200 text-teal-900";
         return `
-          <div class="bg-white rounded-2xl border ${isVExpanded ? "border-teal-500 ring-2 ring-teal-500/15" : "border-slate-200/80 hover:border-teal-300"} shadow-sm overflow-hidden transition">
-            <button type="button" data-vbk-tab="${escapeHtml(b.id)}" class="vendor-bk-tab-btn w-full p-4 text-left flex items-start justify-between gap-3 ${isVExpanded ? "bg-teal-50/50 border-b border-slate-200" : "hover:bg-slate-50"} transition">
-              <div class="min-w-0 flex-1">
-                <div class="text-xs font-bold text-slate-400">${escapeHtml(b.id)} • ${escapeHtml(b.date)} (${b.qty} unit)</div>
-                <div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(b.service)}</div>
-                <div class="text-xs text-slate-600 truncate">${escapeHtml((b.status === "Confirmed & Paid" || b.status === "Cash Confirmed") ? b.customer : String(b.customer || "Customer").replace(/\s*\([^)]*\)\s*$/, ""))} • ${escapeHtml(b.payMethod)}</div>
-                ${!isVExpanded && lastVMsg ? `<div class="mt-1 text-[11px] text-slate-600 truncate">💬 ${escapeHtml(lastVMsg)}</div>` : ""}
+          <div class="rounded-2xl border ${isVExpanded ? "border-teal-500 ring-2 ring-teal-500/15" : "border-slate-200 hover:border-teal-300"} bg-white text-slate-900 shadow-sm overflow-hidden transition">
+            <div class="p-4 space-y-3">
+              <div class="flex items-start gap-3">
+                <img src="${vThumb}" alt="${escapeHtml(b.service)}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-slate-100 border border-slate-200" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(b.service)}</div>
+                    ${vPill}
+                  </div>
+                  <div class="text-[11px] font-mono text-slate-500 mt-0.5">#${escapeHtml(b.id)} • ${escapeHtml(vCustLabel)}</div>
+                  <div class="text-[11px] text-teal-700 font-semibold truncate">${escapeHtml(b.status === "Stage 2 Confirmed" ? "Confirmed & Paid" : b.status)} • ${escapeHtml(b.payMethod)}</div>
+                </div>
               </div>
-              <div class="flex flex-col items-end gap-1.5 shrink-0">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${badge}">${escapeHtml(b.status === "Stage 2 Confirmed" ? "Confirmed & Paid" : b.status)}</span>
-                ${(b.category === "Guesthouses" && b.checkedOutAt)
-                  ? `<span class="px-2 py-0.5 rounded-full bg-slate-800 text-white text-[10px] font-bold">🏁 Out ${escapeHtml(b.checkedOutAt)}</span>`
-                  : b.checkedInAt
-                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">✅ In ${escapeHtml(b.checkedInAt)}</span>`
-                    : b.checkInStatus === "Pending Vendor"
-                      ? `<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-extrabold animate-pulse">🔔 Check-In Pending</span>`
-                      : b.checkInStatus === "Declined"
-                        ? `<span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-bold">✕ Check-In Declined</span>`
-                        : ((b.status === "Confirmed & Paid" || b.status === "Cash Confirmed") ? `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">⏳ Awaiting Check-In</span>` : "")}
-                ${(!isVExpanded && (b.messages || []).length > (seenVendorMsgs[b.id] || 0)) ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold animate-pulse">New</span>` : ""}
-                <span class="text-[11px] font-bold text-teal-700">${isVExpanded ? "▲ Close" : `💬 ${(b.messages || []).length} • Open ▼`}</span>
+              <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-[11px]">
+                <div class="min-w-0 text-slate-600 truncate">📅 ${escapeHtml(b.date || b.checkIn || "—")} • Started ${escapeHtml(vSe.startLabel)}</div>
+                <div class="font-extrabold text-teal-700 shrink-0">MVR ${vTot.toLocaleString()}</div>
               </div>
-            </button>
-            <div class="${isVExpanded ? "" : "hidden "}p-4 pt-3">
+              <div class="p-2.5 rounded-xl border ${vBarCls} flex items-center justify-between gap-2 text-[11px] font-semibold">
+                <span class="truncate">${vClosed ? "🏁 Ended: " + escapeHtml(vSe.endLabel) : b.checkInStatus === "Pending Vendor" && !b.checkedInAt ? "🔔 Agent Check-In Needs Approval" : b.checkedInAt ? "✅ Checked In: " + escapeHtml(b.checkedInAt) : "⏱ " + (b.status === "Pending Vendor" ? "Needs vendor confirmation" : "In Progress • Awaiting Check-Out/Finish")}</span>
+                ${(!isVExpanded && !vClosed && (b.messages || []).length > (seenVendorMsgs[b.id] || 0)) ? `<span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[10px] font-extrabold animate-pulse">New</span>` : ""}
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" data-vbk-tab="${escapeHtml(b.id)}" class="vendor-bk-tab-btn flex-1 py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${vClosed ? "bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200" : "bg-teal-600 hover:bg-teal-700 text-white"}">
+                  ${vClosed ? "🔒 Chat Closed • View History" : `💬 Chat with Guest (${(b.messages || []).length})`}
+                </button>
+                <button type="button" data-vbk-tab="${escapeHtml(b.id)}" class="vendor-bk-tab-btn w-11 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center shrink-0" title="Details">${isVExpanded ? "▲" : "•••"}</button>
+              </div>
+            </div>
+            <div class="${isVExpanded ? "" : "hidden "}bg-slate-50/60 text-slate-900 border-t border-slate-200 p-4 pt-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 ${b.extension ? `
@@ -2672,7 +2721,24 @@
           }
         }
       });
+      document.getElementById("vendorBookingsFilterBar")?.addEventListener("click", e => {
+        const btn = e.target.closest(".vbk-filter-btn");
+        if (!btn) return;
+        window._activeVendBkFilter = btn.dataset.vbkFilter;
+        renderVendorBookings();
+      });
       document.getElementById("vendorBookingsList").addEventListener("click", e => {
+        const compBtn = e.target.closest(".v-complete-btn");
+        if (compBtn) {
+          const b = vendorBookings.find(x => x.id === compBtn.dataset.vComplete);
+          if (b) {
+            const nowFin = new Date().toISOString().slice(0, 10) + " " + new Date().toTimeString().slice(0, 5); b.completedAt = nowFin; b.endedAt = nowFin; b.endReason = "Completed"; b.chatClosed = true;
+            syncVendorBk(b);
+            renderVendorBookings();
+            showToast("Booking " + b.id + " moved to History.");
+          }
+          return;
+        }
         const altBtn = e.target.closest(".altdate-bk-btn");
         if (altBtn) { openAltDateModal(altBtn.dataset.altdateId); return; }
         const billBtn = e.target.closest(".make-bill-btn");
@@ -2766,8 +2832,8 @@
         if (vCoBtn) {
           const b = vendorBookings.find(x => x.id === vCoBtn.dataset.vCheckout);
           if (b && b.category === "Guesthouses") {
-            b.checkedOutAt = new Date().toISOString().slice(0, 10) + " " + new Date().toTimeString().slice(0, 5);
-            b.checkedOutBy = vendorAccount.bizName || "Vendor";
+            const nowEnd = new Date().toISOString().slice(0, 10) + " " + new Date().toTimeString().slice(0, 5);
+            b.checkedOutAt = nowEnd; b.checkedOutBy = vendorAccount.bizName || "Vendor"; b.endedAt = nowEnd; b.endReason = "Checked Out"; b.chatClosed = true;
             syncVendorBk(b);
             renderVendorBookings();
             showToast("Marked Checked-Out at " + b.checkedOutAt);
@@ -2874,7 +2940,7 @@
           const b = vendorBookings.find(x => x.id === appCanBtn.dataset.vappCancel);
           if (b) {
             releaseBookingInventory(b);
-            b.status = "Cancelled";
+            b.status = "Cancelled"; b.endedAt = new Date().toISOString().slice(0, 10) + " " + new Date().toTimeString().slice(0, 5); b.endReason = "Cancelled"; b.chatClosed = true;
             b.cancelRequest = Object.assign({}, b.cancelRequest || {}, { status: "Approved" });
             b.messages.push({ from: "vendor", text: "Cancellation approved. Any locked seats/dates have been released." });
             syncVendorBk(b); renderVendorBookings();
@@ -3100,6 +3166,11 @@
         const chatBtn = e.target.closest(".vsend-chat-btn");
         if (chatBtn) {
           const id = chatBtn.dataset.vsendChat;
+          const bCheck = vendorBookings.find(x => x.id === id);
+          if (bCheck && (bCheck.chatClosed || bCheck.checkedOutAt || bCheck.completedAt || bCheck.endedAt || bCheck.status === "Cancelled" || bCheck.status === "Rejected")) {
+            showToast("This chat is closed because the booking has ended.");
+            return;
+          }
           const inp = document.querySelector(`[data-vchat-input="${id}"]`);
           const b = vendorBookings.find(x => x.id === id);
           if (b && inp && inp.value.trim()) {

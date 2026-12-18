@@ -218,7 +218,7 @@
         const agentName = (document.getElementById("agentNameInput")?.value || "").trim() || "Vendor Agent";
         const patch = mode === "in"
           ? { checkInStatus: "Pending Vendor", checkInRequestedAt: nowStr, checkInRequestedBy: agentName }
-          : { checkedOutAt: nowStr, checkedOutBy: agentName };
+          : { checkedOutAt: nowStr, checkedOutBy: agentName, endedAt: nowStr, endReason: "Checked Out", chatClosed: true };
         if (fbDb) {
           try {
             await fbDb.collection("bookings").doc(bkId).set(patch, { merge: true });
